@@ -31,7 +31,7 @@
 <!-- Hero -->
 <section class="hero" aria-labelledby="hero-title">
   <div class="copy">
-    <span class="eyebrow"><span class="dot"></span>Android Developer at Bank Mandiri</span>
+    <span class="eyebrow"><span class="dot"></span>Software Engineer · Android · Web · Backend</span>
     <h1 id="hero-title"><span>Trian</span><span class="wide">Damai</span></h1>
     <p class="lede">Software engineer from a small village in East Kalimantan, now in Jakarta. I build Android apps for banks and government, and ship my own products on the side.</p>
     <div class="actions">

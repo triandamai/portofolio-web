@@ -130,7 +130,7 @@
     {#each data.posts as post (post.slug)}
       <ListItem headline={post.title} supporting="{post.date} · {post.tags.slice(0, 3).join(', ')}" icon="article" href="/blog/{post.slug}" />
     {/each}
-    <ListItem headline="Snippets" supporting="axum-sse.rs, debounce.ts, binary-search.ts" icon="code" href="/v1/snippets" reload />
+    <ListItem headline="All writing" supporting="Browse all articles and notes" icon="edit_note" href="/blog" />
   </List>
 </section>
 

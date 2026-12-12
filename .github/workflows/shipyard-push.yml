@@ -1,0 +1,82 @@
+name: Build and Push to Shipyard Registry
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ${{ vars.SHIPYARD_REGISTRY || 'registry.trian.space' }}
+  # Format: <org-slug>/<project-slug>/<repo> (e.g. trian/portfolio/portofolio-web)
+  IMAGE_REPO: ${{ vars.SHIPYARD_IMAGE_REPO }}
+
+jobs:
+  build-and-push:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Shipyard configuration
+        run: |
+          if [ -z "${{ env.IMAGE_REPO }}" ]; then
+            echo "::error::Set the repository variable SHIPYARD_IMAGE_REPO (format: <org-slug>/<project-slug>/<repo>)."
+            exit 1
+          fi
+          if [ -z "${{ secrets.SHIPYARD_REGISTRY_KEY }}" ]; then
+            echo "::error::Set the repository secret SHIPYARD_REGISTRY_KEY (Shipyard API key with registry:manage scope)."
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Shipyard registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ci
+          password: ${{ secrets.SHIPYARD_REGISTRY_KEY }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_REPO }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Trigger Shipyard Deployment
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - name: Call Shipyard deployment webhook (if configured)
+        env:
+          WEBHOOK_URL: ${{ secrets.SHIPYARD_DEPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "SHIPYARD_DEPLOY_WEBHOOK_URL is not set; skipping webhook trigger."
+            exit 0
+          fi
+          curl -f -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d '{"ref":"${{ github.ref_name }}","sha":"${{ github.sha }}"}'

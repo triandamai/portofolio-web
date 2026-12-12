@@ -1,6 +1,6 @@
 import { PROJECTS } from '$lib/content/index';
 import { skillGroups } from '$lib/content/skills';
-import { POSTS } from '$lib/content/blog';
+import { listPosts } from '$lib/server/blog';
 import experience from '$lib/content/experience.json';
 
 export function load() {
@@ -15,6 +15,6 @@ export function load() {
     projectCount: PROJECTS.length,
     experience,
     skillGroups,
-    posts: POSTS.filter((p) => p.published).slice(0, 3)
+    posts: listPosts().slice(0, 3)
   };
 }

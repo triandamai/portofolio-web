@@ -26,8 +26,12 @@ RUN npm ci --omit=dev
 # Copy built application and static assets from builder stage
 COPY --from=builder /app/build ./build
 
-# Copy content directory which SvelteKit reads via fs.readFileSync at runtime
+# Copy content directory which SvelteKit reads and writes at runtime
 COPY --from=builder /app/src/lib/content ./src/lib/content
+
+# Ensure persistent runtime data directory exists for analytics
+RUN mkdir -p /app/data
+VOLUME ["/app/data"]
 
 # Expose port and start the application
 EXPOSE 3000

@@ -3,17 +3,14 @@
 
   let { content }: { content: string } = $props();
 
-  /** Pages that only exist in the IDE edition, which now lives under /v1. */
-  const V1_ONLY = /^\/(experience|skills|snippets|resume)\/?$|^\/snippets\//;
-
   /**
-   * Content links use root paths, which are v2 pages. Send the few v1-only pages
-   * to /v1, with a full reload so v1's stylesheet doesn't mix with v2's.
+   * Retarget legacy markdown section links to their current locations.
    */
   function retarget(html: string): string {
     return html.replace(/<a href="(\/[^"]*)"/g, (match, href: string) => {
-      if (V1_ONLY.test(href)) return `<a href="/v1${href}" data-sveltekit-reload`;
-      if (href === '/v1' || href.startsWith('/v1/')) return `${match} data-sveltekit-reload`;
+      if (/^\/experience\/?$/.test(href)) return `<a href="/#experience"`;
+      if (/^\/skills\/?$/.test(href)) return `<a href="/#skills"`;
+      if (/^\/resume\/?$/.test(href)) return `<a href="/resume/Trian_Damai_Resume_Software_Engineer.pdf"`;
       return match;
     });
   }

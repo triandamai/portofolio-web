@@ -1,3 +1,11 @@
+---
+title: "Let's Get Rusty 🦀"
+date: "2025-07"
+tags: ["rust","java","opinion","programming"]
+excerpt: "A personal journey from APK modding and Eclipse to falling in love with Rust — and why Java will always be the language that shaped how I think about code."
+published: true
+---
+
 > **Disclaimer:** Everything in this post is a personal thought and opinion. You may agree, you may not — and that's completely fine. Let's agree to disagree, and keep it respectful. 🦀
 
 ---

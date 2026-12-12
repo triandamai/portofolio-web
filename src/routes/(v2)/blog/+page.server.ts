@@ -1,5 +1,5 @@
-import { POSTS } from '$lib/content/blog';
+import { listPosts } from '$lib/server/blog';
 
 export function load() {
-  return { posts: POSTS.filter((p) => p.published) };
+  return { posts: listPosts() };
 }

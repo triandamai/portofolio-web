@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/v2/styles/base.css';
   import { onMount } from 'svelte';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import {
     NavRail, NavBar, Fab, IconButton, GradientPicker, ThemeToggle, Snackbar, Shape, appearance, type NavItem
@@ -22,6 +23,17 @@
   const showFooter = $derived(page.url.pathname !== '/contact');
 
   onMount(() => appearance.init());
+
+  afterNavigate(({ to }) => {
+    const pathname = to?.url.pathname;
+    if (!pathname) return;
+    const payload = JSON.stringify({ path: pathname, referrer: document.referrer || '' });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/analytics/track', new Blob([payload], { type: 'text/plain' }));
+    } else {
+      fetch('/api/analytics/track', { method: 'POST', body: payload, keepalive: true }).catch(() => {});
+    }
+  });
 </script>
 
 <svelte:head>
@@ -42,7 +54,6 @@
       {/snippet}
       {#snippet footer()}
         <IconButton icon="palette" label="Design system" href="/system" selected={page.url.pathname === '/system'} />
-        <IconButton icon="terminal" label="Open the IDE edition (v1)" href="/v1" data-sveltekit-reload />
       {/snippet}
     </NavRail>
   </div>

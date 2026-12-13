@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getSiteSettings, saveSiteSettings } from '$lib/server/portfolio';
+import { getSiteSettings, saveSiteSettings, seedPortfolioData } from '$lib/server/portfolio';
 import type { DefaultThemeMode, LanguageItem } from '$lib/content/portfolio-types';
 import type { SkillGroup } from '$lib/content/skills';
 import type { SchemeId } from '$lib/v2/stores/appearance.svelte';
@@ -64,6 +64,18 @@ export const actions: Actions = {
       return { saved: true, settings: saved };
     } catch (err) {
       return fail(500, { error: err instanceof Error ? err.message : 'Failed to save settings.' });
+    }
+  },
+
+  seed: async ({ request }) => {
+    const fd = await request.formData();
+    const overwrite = fd.get('overwrite') === 'true';
+    try {
+      const summary = await seedPortfolioData({ overwrite });
+      const settings = await getSiteSettings();
+      return { seeded: summary, settings };
+    } catch (err) {
+      return fail(500, { error: err instanceof Error ? err.message : 'Failed to seed portfolio data.' });
     }
   }
 };

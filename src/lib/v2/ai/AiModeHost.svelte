@@ -74,7 +74,15 @@
 {/if}
 
 {#if (slot === 'all' || slot === 'dock') && aiMode.enabled && !aiMode.hasConversation}
-  <!-- First open: sticky floating composer at the bottom of the landing column with no background container -->
+  <!-- Dim the landing page behind the composer so the user focuses immediately on typing -->
+  <button
+    type="button"
+    class="landing-scrim"
+    aria-label="Close AI mode"
+    onclick={() => aiMode.close()}
+  ></button>
+
+  <!-- First open: floating composer at the bottom of the viewport with no background container -->
   <div class="landing-dock" role="region" aria-label="AI Mode composer">
     <AiComposer
       bind:this={dockComposer}
@@ -114,6 +122,30 @@
   :global(html.ai-landing-lock::-webkit-scrollbar),
   :global(body.ai-landing-lock::-webkit-scrollbar) {
     display: none;
+  }
+
+  .landing-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: default;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, #000 48%, transparent) 0%,
+      color-mix(in srgb, #000 66%, transparent) 100%
+    );
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 1;
+    transition: opacity .28s ease-out;
+  }
+  @starting-style {
+    .landing-scrim {
+      opacity: 0;
+    }
   }
 
   .landing-dock {

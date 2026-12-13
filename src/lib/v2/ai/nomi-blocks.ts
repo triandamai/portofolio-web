@@ -96,12 +96,91 @@ function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
+/**
+ * Extracts a raw array of candidate GenUI block objects from any shape Nomi may return:
+ * - `[...]`
+ * - `{ blocks: [...] }`
+ * - `{ ui: [...] }` / `{ components: [...] }`
+ * - `{ type: 'HeroIntro', props: {...} }` (single block)
+ * - JSON string encoding any of the above
+ */
+export function extractRawUiArray(rawUi: unknown): unknown[] {
+  if (!rawUi) return [];
+
+  if (typeof rawUi === 'string') {
+    const trimmed = rawUi.trim();
+    if (!trimmed) return [];
+    try {
+      return extractRawUiArray(JSON.parse(trimmed));
+    } catch {
+      return [];
+    }
+  }
+
+  if (Array.isArray(rawUi)) {
+    return rawUi;
+  }
+
+  if (typeof rawUi === 'object') {
+    const obj = rawUi as Record<string, unknown>;
+    if (Array.isArray(obj.blocks)) return obj.blocks;
+    if (Array.isArray(obj.ui)) return obj.ui;
+    if (Array.isArray(obj.components)) return obj.components;
+    if (typeof obj.type === 'string') return [obj];
+  }
+
+  return [];
+}
+
+/**
+ * Unwraps a Nomi response even if `answer` itself is a JSON string like
+ * `{"answered": true, "answer": "...", "ui": {"blocks": [...]}}`
+ * (or fenced ```json ... ```).
+ */
+export function unwrapNomiPayload(input: {
+  answer: unknown;
+  ui: unknown;
+  answered?: unknown;
+}): { answer: string; ui: unknown; answered: boolean } {
+  let answer = typeof input.answer === 'string' ? input.answer.trim() : '';
+  let ui: unknown = input.ui;
+  let answered = Boolean(input.answered);
+
+  if (answer) {
+    let candidate = answer;
+    const fenceMatch = candidate.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+    if (fenceMatch) candidate = fenceMatch[1].trim();
+
+    if (candidate.startsWith('{') && candidate.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(candidate) as Record<string, unknown>;
+        if (parsed && typeof parsed === 'object' && ('answer' in parsed || 'ui' in parsed)) {
+          if (typeof parsed.answer === 'string') {
+            answer = parsed.answer.trim();
+          }
+          if (parsed.ui !== undefined && parsed.ui !== null) {
+            ui = parsed.ui;
+          }
+          if (typeof parsed.answered === 'boolean') {
+            answered = parsed.answered;
+          }
+        }
+      } catch {
+        // Not valid JSON; keep original answer text
+      }
+    }
+  }
+
+  return { answer, ui, answered };
+}
+
 export function normalizeNomiBlocks(rawUi: unknown): NomiCatalogBlock[] {
-  if (!Array.isArray(rawUi)) return [];
+  const candidates = extractRawUiArray(rawUi);
+  if (candidates.length === 0) return [];
 
   const blocks: NomiCatalogBlock[] = [];
 
-  for (const item of rawUi) {
+  for (const item of candidates) {
     const obj = asRecord(item);
     const type = asString(obj.type);
     const props = asRecord(obj.props);

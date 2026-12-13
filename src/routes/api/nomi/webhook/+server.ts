@@ -49,7 +49,7 @@ export const POST: RequestHandler = async ({ request }) => {
     sub_session_id: typeof parsed.sub_session_id === 'string' ? parsed.sub_session_id : undefined,
     answered: Boolean(parsed.answered),
     answer: typeof parsed.answer === 'string' ? parsed.answer : '',
-    ui: Array.isArray(parsed.ui) ? (parsed.ui as NomiAnswerPayload['ui']) : null,
+    ui: (parsed.ui as NomiAnswerPayload['ui']) ?? null,
     sources: Array.isArray(parsed.sources) ? parsed.sources : [],
     metadata:
       parsed.metadata && typeof parsed.metadata === 'object'

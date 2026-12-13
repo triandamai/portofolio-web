@@ -1,5 +1,5 @@
 import { EMAIL } from '$lib/v2/content';
-import { normalizeNomiBlocks } from './nomi-blocks';
+import { normalizeNomiBlocks, unwrapNomiPayload } from './nomi-blocks';
 import { predictThinkingLabel, simulateAiResponse } from './simulator';
 import type { AiContextData, ChatMessage, GenerativeBlock } from './types';
 
@@ -64,7 +64,7 @@ function buildNomiBlocks(rawUi: unknown, answered: boolean): GenerativeBlock[] {
       type: 'ContactCTA',
       props: {
         title: 'Want to ask Trian directly?',
-        description: "I couldn't find a complete answer in the knowledge base — reach out directly and Trian will reply.",
+        description: "Not completely sure on that one — feel free to message Trian directly and he'll get back to you.",
         email: EMAIL
       }
     });
@@ -237,7 +237,7 @@ class AiModeStore {
       }, POLL_INTERVAL_MS);
 
       timeoutTimer = setTimeout(() => {
-        fail(new Error('Timed out waiting for Nomi response'));
+        fail(new Error('That took a little too long. Please try asking again.'));
       }, WEBHOOK_TIMEOUT_MS);
     });
 
@@ -396,12 +396,16 @@ class AiModeStore {
 
       // Synchronous mode (200 OK)
       if (data.status === 'completed') {
-        const answered = Boolean(data.answered);
+        const unwrapped = unwrapNomiPayload({
+          answer: data.answer,
+          ui: data.ui,
+          answered: data.answered
+        });
         this.updateAssistantMessage(assistantId, {
-          text: data.answer || (answered ? '' : "I couldn't find an answer for that yet."),
-          blocks: buildNomiBlocks(data.ui, answered),
+          text: unwrapped.answer || (unwrapped.answered ? '' : "I couldn't find an answer for that yet."),
+          blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered),
           source: 'nomi',
-          answered,
+          answered: unwrapped.answered,
           status: 'done'
         });
         return;
@@ -410,33 +414,33 @@ class AiModeStore {
       // Async webhook mode (202 Accepted) — await SSE / polling result
       serverRequestId = data.request_id || null;
       if (!serverRequestId) {
-        throw new Error('Missing request_id from Nomi Support API');
+        throw new Error('Something went wrong on my end. Please try again.');
       }
 
-      this.updateAssistantMessage(assistantId, {
-        thinkingLabel: 'Waiting for Nomi AI…'
+      const resolved = await webhookWaiter.promise;
+      const unwrapped = unwrapNomiPayload({
+        answer: resolved.answer,
+        ui: resolved.ui,
+        answered: resolved.answered
       });
 
-      const resolved = await webhookWaiter.promise;
-      const answered = Boolean(resolved.answered);
-
       this.updateAssistantMessage(assistantId, {
-        text: resolved.answer || (answered ? '' : "I couldn't find an answer for that yet."),
-        blocks: buildNomiBlocks(resolved.ui, answered),
+        text: unwrapped.answer || (unwrapped.answered ? '' : "I couldn't find an answer for that yet."),
+        blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered),
         source: 'nomi',
-        answered,
+        answered: unwrapped.answered,
         status: 'done'
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Something went wrong while asking AI.';
+      const msg = err instanceof Error ? err.message : 'Something went wrong — please try again.';
       this.updateAssistantMessage(assistantId, {
-        text: `${msg} You can try again or reach out to Trian directly below.`,
+        text: msg,
         blocks: [
           {
             type: 'ContactCTA',
             props: {
               title: 'Reach Trian directly',
-              description: 'The AI assistant is temporarily unavailable.',
+              description: 'Feel free to send an email or message and Trian will reply directly.',
               email: EMAIL
             }
           }

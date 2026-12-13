@@ -12,21 +12,58 @@ class AiModeStore {
   enabled = $state(false);
   messages = $state<ChatMessage[]>([]);
   isGenerating = $state(false);
+  privacyExpanded = $state(false);
+
+  private privacyTimer: ReturnType<typeof setTimeout> | null = null;
 
   get hasConversation(): boolean {
     return this.messages.length > 0;
   }
 
+  private clearPrivacyTimer() {
+    if (this.privacyTimer !== null) {
+      clearTimeout(this.privacyTimer);
+      this.privacyTimer = null;
+    }
+  }
+
+  private triggerPrivacyPeek() {
+    this.clearPrivacyTimer();
+    this.privacyExpanded = true;
+    this.privacyTimer = setTimeout(() => {
+      this.privacyExpanded = false;
+      this.privacyTimer = null;
+    }, 1000);
+  }
+
+  togglePrivacy() {
+    this.clearPrivacyTimer();
+    this.privacyExpanded = !this.privacyExpanded;
+  }
+
+  closePrivacy() {
+    this.clearPrivacyTimer();
+    this.privacyExpanded = false;
+  }
+
   open() {
+    const wasClosed = !this.enabled;
     this.enabled = true;
+    if (wasClosed) this.triggerPrivacyPeek();
   }
 
   close() {
+    this.clearPrivacyTimer();
+    this.privacyExpanded = false;
     this.enabled = false;
   }
 
   toggle() {
-    this.enabled = !this.enabled;
+    if (this.enabled) {
+      this.close();
+    } else {
+      this.open();
+    }
   }
 
   resetConversation() {

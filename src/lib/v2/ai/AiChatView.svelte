@@ -4,6 +4,7 @@
   import type { AiContextData, ChatMessage } from './types';
   import BlockRenderer from './blocks/BlockRenderer.svelte';
   import AiComposer from './AiComposer.svelte';
+  import AiPrivacyBadge from './AiPrivacyBadge.svelte';
 
   type Props = {
     messages: ChatMessage[];
@@ -19,8 +20,16 @@
   let scrollEl = $state<HTMLDivElement | null>(null);
   let composerRef = $state<AiComposer | null>(null);
 
+  // Lock background page scroll while chat overlay is active (prevents iOS Safari rubber-band overlap)
   $effect(() => {
-    // Track both message count and last message status to scroll smoothly on updates
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  });
+
+  $effect(() => {
     const count = messages.length;
     const lastStatus = messages[count - 1]?.status;
     if (count > 0) {
@@ -127,15 +136,18 @@
         {/if}
       {/each}
     </div>
-  </div>
 
-  <div class="chat-composer">
-    <AiComposer
-      bind:this={composerRef}
-      disabled={isGenerating}
-      placeholder="Ask a follow-up — e.g. “Tell me about Shipyard” or “Show Rust skills”…"
-      onSubmit={onSend}
-    />
+    <div class="sticky-composer">
+      <div class="composer-stack">
+        <AiPrivacyBadge align="right" />
+        <AiComposer
+          bind:this={composerRef}
+          disabled={isGenerating}
+          placeholder="Ask a follow-up — e.g. “Tell me about Shipyard”…"
+          onSubmit={onSend}
+        />
+      </div>
+    </div>
   </div>
 </div>
 
@@ -143,9 +155,14 @@
   .chat-screen {
     position: fixed;
     inset: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
     z-index: 70;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: var(--surface);
     color: var(--on-surface);
     opacity: 1;
@@ -160,14 +177,16 @@
   }
 
   .chat-header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(16px, 3vw, 32px) 14px;
+    gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(12px, 3vw, 32px) 12px;
     border-bottom: 1px solid var(--outline-v);
     background: color-mix(in srgb, var(--surface) 90%, transparent);
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
   .brand {
     display: flex;
@@ -186,6 +205,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
   }
   .title {
     font: 500 15px/1 var(--font-mono);
@@ -202,35 +222,48 @@
   .header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .thread {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
-    padding: 28px clamp(16px, 3vw, 32px) 32px;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    padding: 24px clamp(12px, 3vw, 32px) 0;
   }
   .thread-inner {
+    flex: 1 0 auto;
     width: 100%;
     max-width: 820px;
+    min-width: 0;
     margin-inline: auto;
     display: flex;
     flex-direction: column;
     gap: 28px;
+    padding-bottom: 24px;
   }
 
+  .turn { min-width: 0; }
   .turn.user {
     display: flex;
     justify-content: flex-end;
   }
   .user-bubble {
-    max-width: min(82%, 560px);
-    padding: 12px 18px;
+    max-width: min(86%, 560px);
+    padding: 12px 16px;
     border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl);
     background: var(--grad);
     color: var(--hero-ink);
     font: 550 15.5px/1.45 var(--font-body);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .turn.assistant {
@@ -269,6 +302,7 @@
     color: var(--on-surface-v);
     font: 500 14px/1.3 var(--font-mono);
     width: fit-content;
+    max-width: 100%;
   }
 
   .prose {
@@ -281,6 +315,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    min-width: 0;
   }
 
   .followups {
@@ -309,14 +344,29 @@
   }
   .followup :global(.msr) { font-size: 16px; color: var(--primary); }
 
-  .chat-composer {
-    padding: 12px clamp(16px, 3vw, 32px) calc(18px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--outline-v);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(14px);
+  /* Sticky floating composer with NO background container around it */
+  .sticky-composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    width: 100%;
+    padding: 8px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+    background: transparent;
+    pointer-events: none;
+  }
+  .composer-stack {
+    width: 100%;
+    max-width: 760px;
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
   }
 
   @media (max-width: 640px) {
     .pill { display: none; }
+    .thread { padding-top: 18px; }
   }
 </style>

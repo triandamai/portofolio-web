@@ -6,15 +6,19 @@
   import AiFab from './AiFab.svelte';
   import AiComposer from './AiComposer.svelte';
   import AiChatView from './AiChatView.svelte';
+  import AiPrivacyBadge from './AiPrivacyBadge.svelte';
 
   type Props = {
     context: AiContextData;
+    /** 'dock' renders only the sticky landing composer inside the page column; 'overlay' renders the FAB & full chat screen. */
+    slot?: 'all' | 'dock' | 'overlay';
   };
-  let { context }: Props = $props();
+  let { context, slot = 'all' }: Props = $props();
 
   let dockComposer = $state<AiComposer | null>(null);
 
   function handleWindowKeydown(event: KeyboardEvent) {
+    if (slot === 'dock') return;
     if (event.key === 'Escape' && aiMode.enabled) {
       aiMode.close();
     }
@@ -45,24 +49,31 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-{#if !aiMode.enabled}
+{#if (slot === 'all' || slot === 'overlay') && !aiMode.enabled}
   <AiFab
     active={false}
     hasConversation={aiMode.hasConversation}
     onclick={handleToggleFab}
   />
-{:else if !aiMode.hasConversation}
-  <!-- First open: keep the portfolio landing visible as default, with the AI composer docked at the bottom -->
+{/if}
+
+{#if (slot === 'all' || slot === 'dock') && aiMode.enabled && !aiMode.hasConversation}
+  <!-- First open: sticky floating composer at the bottom of the landing column with no background container -->
   <div class="landing-dock" role="region" aria-label="AI Mode composer">
-    <AiComposer
-      bind:this={dockComposer}
-      showStarters
-      disabled={aiMode.isGenerating}
-      onSubmit={handleSend}
-      onClose={() => aiMode.close()}
-    />
+    <div class="dock-inner">
+      <AiPrivacyBadge align="right" />
+      <AiComposer
+        bind:this={dockComposer}
+        showStarters
+        disabled={aiMode.isGenerating}
+        onSubmit={handleSend}
+        onClose={() => aiMode.close()}
+      />
+    </div>
   </div>
-{:else}
+{/if}
+
+{#if (slot === 'all' || slot === 'overlay') && aiMode.enabled && aiMode.hasConversation}
   <!-- Active conversation: Generative UI chat screen -->
   <AiChatView
     messages={aiMode.messages}
@@ -77,37 +88,34 @@
 
 <style>
   .landing-dock {
-    position: fixed;
-    left: var(--rail-w);
-    right: 0;
-    bottom: 0;
+    position: sticky;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 65;
-    padding: 28px clamp(16px, 3vw, 32px) calc(20px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--surface) 94%, transparent) 55%,
-      transparent
-    );
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: auto;
+    padding: 0;
+    background: transparent;
     pointer-events: none;
     opacity: 1;
     translate: 0 0;
     transition: opacity .3s ease-out, translate .35s var(--spring-fast);
   }
-  .landing-dock > :global(*) {
-    pointer-events: auto;
+  .dock-inner {
+    width: 100%;
+    max-width: 760px;
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
   }
   @starting-style {
     .landing-dock {
       opacity: 0;
-      translate: 0 24px;
-    }
-  }
-
-  @media (max-width: 840px) {
-    .landing-dock {
-      left: 0;
-      bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-      padding-bottom: 12px;
+      translate: 0 20px;
     }
   }
 </style>

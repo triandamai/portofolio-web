@@ -77,25 +77,29 @@
     </main>
 
     {#if showFooter}<ContactFooter />{/if}
+
+    <AiModeHost slot="dock" context={{ posts: data.aiPosts }} />
   </div>
 </div>
 
-<div class="bar-wrap"><NavBar items={NAV} pathname={page.url.pathname} /></div>
-<AiModeHost context={{ posts: data.aiPosts }} />
+{#if !aiMode.enabled}
+  <div class="bar-wrap"><NavBar items={NAV} pathname={page.url.pathname} /></div>
+{/if}
+<AiModeHost slot="overlay" context={{ posts: data.aiPosts }} />
 <Snackbar />
 
 <style>
   .skip { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: var(--r-full); }
   .skip:focus { top: 16px; }
 
-  .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100vh; }
+  .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100dvh; max-width: 100%; }
   .column {
-    min-width: 0; display: flex; flex-direction: column; gap: 72px;
+    min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 72px;
     padding-inline: clamp(16px, 3vw, 40px) clamp(16px, 4vw, 56px);
     padding-block: calc(20px + env(safe-area-inset-top, 0px)) 48px;
   }
   .column.ai-docked {
-    padding-bottom: 180px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
   main { display: flex; flex-direction: column; gap: 72px; min-width: 0; }
   main:focus-visible { outline: none; }
@@ -112,6 +116,7 @@
     .rail-wrap { display: none; }
     .bar-wrap { display: block; }
     .column { gap: 56px; padding-inline: 16px; padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+    .column.ai-docked { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
     main { gap: 56px; }
     .topbar { margin-bottom: -32px; }
     .picker-full { display: none; }

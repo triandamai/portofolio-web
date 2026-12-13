@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { normalizeNomiBlocks, sanitizeUrl } from './nomi-blocks.ts';
+import { normalizeNomiBlocks, sanitizeUrl, unwrapNomiPayload } from './nomi-blocks.ts';
 
 test('sanitizeUrl allows https, http, mailto, and relative paths and rejects unsafe schemes', () => {
   assert.equal(sanitizeUrl('https://trian.space/projects'), 'https://trian.space/projects');
@@ -56,4 +56,39 @@ test('normalizeNomiBlocks enforces allowlist, validates props, and strips unsafe
       items: [{ label: 'Safe', url: '/projects', description: undefined }]
     }
   });
+});
+
+test('normalizeNomiBlocks and unwrapNomiPayload handle ui.blocks wrapper and JSON-stringified answers', () => {
+  const rawJsonString = JSON.stringify({
+    answered: true,
+    answer: 'Trian Damai adalah seorang Software Engineer.',
+    ui: {
+      blocks: [
+        {
+          type: 'HeroIntro',
+          props: {
+            headline: 'Trian Damai',
+            subtitle: 'Software Engineer · Android · Web · Backend — Jakarta, Indonesia',
+            badges: ['6+ tahun pengalaman', 'Android Developer at Bank Mandiri']
+          }
+        }
+      ]
+    },
+    used: ['Profile & Background']
+  });
+
+  // Case 1: answer itself is a JSON string containing answer + ui.blocks
+  const unwrapped = unwrapNomiPayload({ answer: rawJsonString, ui: null, answered: false });
+  assert.equal(unwrapped.answered, true);
+  assert.equal(unwrapped.answer, 'Trian Damai adalah seorang Software Engineer.');
+  const blocksFromString = normalizeNomiBlocks(unwrapped.ui);
+  assert.equal(blocksFromString.length, 1);
+  assert.equal(blocksFromString[0].type, 'HeroIntro');
+
+  // Case 2: ui is passed directly as { blocks: [...] }
+  const blocksFromObj = normalizeNomiBlocks({
+    blocks: [{ type: 'SkillGroup', props: { category: 'Mobile', skills: ['Kotlin', 'Compose'] } }]
+  });
+  assert.equal(blocksFromObj.length, 1);
+  assert.equal(blocksFromObj[0].type, 'SkillGroup');
 });

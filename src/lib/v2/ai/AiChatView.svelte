@@ -4,7 +4,6 @@
   import type { AiContextData, ChatMessage } from './types';
   import BlockRenderer from './blocks/BlockRenderer.svelte';
   import AiComposer from './AiComposer.svelte';
-  import { aiMode } from './store.svelte';
 
   type Props = {
     messages: ChatMessage[];
@@ -65,13 +64,6 @@
       </Shape>
       <div class="brand-text">
         <span class="title"><b>trian</b>.ai</span>
-        <span class="pill">
-          {#if aiMode.backendMode === 'nomi'}
-            Nomi · Live GenUI
-          {:else}
-            Generative UI
-          {/if}
-        </span>
       </div>
     </div>
 
@@ -104,8 +96,8 @@
 
             {#if msg.status === 'thinking'}
               <div class="thinking-card">
-                <LoadingIndicator label={msg.thinkingLabel ?? 'Generating UI'} />
-                <span>{msg.thinkingLabel ?? 'Generating UI…'}</span>
+                <LoadingIndicator label={msg.thinkingLabel ?? 'Thinking'} />
+                <span>{msg.thinkingLabel ?? 'Thinking…'}</span>
               </div>
             {:else}
               {#if msg.text}
@@ -217,13 +209,6 @@
     color: var(--on-surface-v);
   }
   .title b { color: var(--on-surface); font-weight: 700; }
-  .pill {
-    font: 600 11px/1 var(--font-mono);
-    padding: 5px 9px;
-    border-radius: var(--r-full);
-    background: var(--primary-c);
-    color: var(--on-primary-c);
-  }
   .header-actions {
     display: flex;
     align-items: center;
@@ -364,7 +349,6 @@
   }
 
   @media (max-width: 640px) {
-    .pill { display: none; }
     .thread { padding-top: 18px; }
   }
 </style>

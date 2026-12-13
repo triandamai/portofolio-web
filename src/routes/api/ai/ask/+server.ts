@@ -58,14 +58,14 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
     });
   } catch (err) {
     console.error('[nomi] upstream request failed:', err);
-    return json({ error: 'Could not reach Nomi Support API' }, { status: 502 });
+    return json({ error: 'Unable to respond right now. Please try again.' }, { status: 502 });
   }
 
   if (!upstream.ok && upstream.status !== 202) {
     const errText = await upstream.text().catch(() => '');
     console.error('[nomi] upstream error:', upstream.status, errText.slice(0, 300));
     return json(
-      { error: `Nomi Support API returned ${upstream.status}` },
+      { error: 'Unable to respond right now. Please try again.' },
       { status: upstream.status >= 500 ? 502 : upstream.status }
     );
   }
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
   try {
     data = (await upstream.json()) as Partial<NomiAskResult>;
   } catch {
-    return json({ error: 'Invalid JSON from Nomi Support API' }, { status: 502 });
+    return json({ error: 'Unable to respond right now. Please try again.' }, { status: 502 });
   }
 
   const isPending = upstream.status === 202 || data.status === 'pending';
@@ -90,7 +90,7 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
       sub_session_id: data.sub_session_id,
       answered: Boolean(data.answered),
       answer: typeof data.answer === 'string' ? data.answer : '',
-      ui: Array.isArray(data.ui) ? data.ui : null,
+      ui: data.ui ?? null,
       sources: Array.isArray(data.sources) ? data.sources : []
     },
     { status: isPending ? 202 : 200 }

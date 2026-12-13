@@ -6,6 +6,8 @@ export interface NomiUiBlock {
   props?: Record<string, unknown>;
 }
 
+export type NomiUiPayload = NomiUiBlock[] | { blocks?: NomiUiBlock[]; [key: string]: unknown } | NomiUiBlock | string;
+
 export interface NomiAnswerPayload {
   event?: string;
   request_id: string;
@@ -14,7 +16,7 @@ export interface NomiAnswerPayload {
   sub_session_id?: string;
   answered: boolean;
   answer: string;
-  ui?: NomiUiBlock[] | null;
+  ui?: NomiUiPayload | null;
   sources?: unknown[];
   metadata?: Record<string, unknown> | null;
   received_at?: number;
@@ -28,7 +30,7 @@ export interface NomiAskResult {
   sub_session_id?: string;
   answered: boolean;
   answer: string;
-  ui?: NomiUiBlock[] | null;
+  ui?: NomiUiPayload | null;
   sources?: unknown[];
 }
 

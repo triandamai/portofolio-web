@@ -25,7 +25,7 @@
   }
 
   function handleSend(prompt: string) {
-    void aiMode.send(prompt, context);
+    void aiMode.send(prompt, { ...context, pathname: page.url.pathname });
   }
 
   async function handleToggleFab() {

@@ -4,6 +4,7 @@
   import type { AiContextData, ChatMessage } from './types';
   import BlockRenderer from './blocks/BlockRenderer.svelte';
   import AiComposer from './AiComposer.svelte';
+  import { aiMode } from './store.svelte';
 
   type Props = {
     messages: ChatMessage[];
@@ -64,7 +65,13 @@
       </Shape>
       <div class="brand-text">
         <span class="title"><b>trian</b>.ai</span>
-        <span class="pill">Simulation · Generative UI</span>
+        <span class="pill">
+          {#if aiMode.backendMode === 'nomi'}
+            Nomi · Live GenUI
+          {:else}
+            Generative UI
+          {/if}
+        </span>
       </div>
     </div>
 
@@ -101,11 +108,13 @@
                 <span>{msg.thinkingLabel ?? 'Generating UI…'}</span>
               </div>
             {:else}
-              <p class="prose">
-                {#each parseInline(msg.text) as seg, i (i)}
-                  {#if seg.bold}<strong>{seg.text}</strong>{:else}{seg.text}{/if}
-                {/each}
-              </p>
+              {#if msg.text}
+                <p class="prose" class:error={msg.status === 'error'}>
+                  {#each parseInline(msg.text) as seg, i (i)}
+                    {#if seg.bold}<strong>{seg.text}</strong>{:else}{seg.text}{/if}
+                  {/each}
+                </p>
+              {/if}
 
               {#if msg.blocks?.length}
                 <div class="blocks">
@@ -305,6 +314,9 @@
     font-size: 16px;
     line-height: 1.55;
     max-width: 68ch;
+  }
+  .prose.error {
+    color: var(--on-surface-v);
   }
 
   .blocks {

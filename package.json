@@ -9,7 +9,8 @@
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"test": "node --experimental-strip-types --test src/lib/server/nomi-signature.test.ts src/lib/v2/ai/nomi-blocks.test.ts"
 	},
 	"devDependencies": {
 		"@fontsource/jetbrains-mono": "^5.2.8",

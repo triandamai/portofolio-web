@@ -1,12 +1,13 @@
 import type { Post } from '$lib/content/blog';
 import type { SkillLevel } from '$lib/content/skills';
+import type { NomiCatalogBlock } from './nomi-blocks';
 
 /**
- * Structured Generative UI blocks that the AI (or simulator) can emit
- * alongside conversational prose. Keeping this discriminated union clean
- * makes swapping the simulator for a real LLM tool-calling backend trivial.
+ * Structured Generative UI blocks emitted either by Nomi Support (catalog types)
+ * or by the built-in local portfolio simulator.
  */
 export type GenerativeBlock =
+  | NomiCatalogBlock
   | {
       type: 'profile';
       highlight?: 'bio' | 'now' | 'origin';
@@ -61,13 +62,16 @@ export interface ChatMessage {
   text: string;
   blocks?: GenerativeBlock[];
   suggestions?: string[];
-  status?: 'thinking' | 'done';
+  status?: 'thinking' | 'done' | 'error';
   thinkingLabel?: string;
+  source?: 'nomi' | 'simulated';
+  answered?: boolean;
   timestamp: number;
 }
 
 export interface AiContextData {
   posts: Post[];
+  pathname?: string;
 }
 
 export const STARTER_PROMPTS: { label: string; prompt: string; icon: string }[] = [

@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { AiContextData, GenerativeBlock } from '../types';
+  import { isNomiCatalogBlock } from '../nomi-blocks';
+  import NomiCatalogBlock from './NomiCatalogBlock.svelte';
   import ProfileBlock from './ProfileBlock.svelte';
   import StatsBlock from './StatsBlock.svelte';
   import ProjectsBlock from './ProjectsBlock.svelte';
@@ -18,7 +20,9 @@
 </script>
 
 <div class="gen-block">
-  {#if block.type === 'profile'}
+  {#if isNomiCatalogBlock(block)}
+    <NomiCatalogBlock {block} {onNavigate} />
+  {:else if block.type === 'profile'}
     <ProfileBlock highlight={block.highlight} {onNavigate} />
   {:else if block.type === 'stats'}
     <StatsBlock />

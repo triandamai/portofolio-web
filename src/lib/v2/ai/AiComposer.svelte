@@ -12,7 +12,7 @@
   let {
     disabled = false,
     showStarters = false,
-    placeholder = 'Ask about projects, experience, stack, blog…',
+    placeholder = 'Ask anything',
     onSubmit,
     onClose
   }: Props = $props();

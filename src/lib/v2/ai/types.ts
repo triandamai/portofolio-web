@@ -72,6 +72,7 @@ export interface ChatMessage {
 export interface AiContextData {
   posts: Post[];
   pathname?: string;
+  contactEmail?: string;
 }
 
 export const STARTER_PROMPTS: { label: string; prompt: string; icon: string }[] = [
@@ -79,6 +80,6 @@ export const STARTER_PROMPTS: { label: string; prompt: string; icon: string }[] 
   { label: 'Career timeline', prompt: 'Walk me through your work experience', icon: 'work_history' },
   { label: 'Tech stack', prompt: 'What technologies do you use daily?', icon: 'code' },
   { label: 'Latest writing', prompt: 'Show your latest blog posts', icon: 'edit_note' },
-  { label: 'About Trian', prompt: 'Who is Trian Damai?', icon: 'person' },
+  { label: 'About me', prompt: 'Tell me about yourself', icon: 'person' },
   { label: 'Contact & résumé', prompt: 'How can I contact or hire you?', icon: 'mail' }
 ];

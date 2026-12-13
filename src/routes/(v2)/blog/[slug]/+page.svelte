@@ -1,13 +1,25 @@
 <script lang="ts">
-  import { Chip, Icon, Prose } from '$lib/v2';
+  import { Chip, Icon, Prose, SeoHead } from '$lib/v2';
   let { data } = $props();
   const post = $derived(data.post);
 </script>
 
-<svelte:head>
-  <title>{post.title} · Trian Damai</title>
-  <meta name="description" content={post.excerpt} />
-</svelte:head>
+<SeoHead
+  title="{post.title} · Trian Damai"
+  description={post.excerpt}
+  image={data.settings.seoOgImage}
+  type="article"
+  publishedTime={post.date}
+  tags={post.tags}
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.date,
+    author: { '@type': 'Person', name: 'Trian Damai', url: 'https://trian.space' }
+  }}
+/>
 
 <article>
   <header>

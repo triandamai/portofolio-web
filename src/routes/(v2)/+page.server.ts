@@ -1,21 +1,23 @@
-import { PROJECTS } from '$lib/content/index';
-import { skillGroups } from '$lib/content/skills';
 import { listPosts } from '$lib/server/blog';
-import experience from '$lib/content/experience.json';
+import { getSiteSettings, listExperiences, listProjects } from '$lib/server/portfolio';
 
 export async function load() {
-  const bySlug = (slug: string) => PROJECTS.find((p) => p.slug === slug)!;
-  const posts = await listPosts();
+  const [projects, experience, settings, posts] = await Promise.all([
+    listProjects(),
+    listExperiences(),
+    getSiteSettings(),
+    listPosts()
+  ]);
+
+  const featuredPool = projects.filter((p) => p.featured);
+  const picked = [...featuredPool, ...projects.filter((p) => !p.featured)].slice(0, 4);
+
   return {
-    featured: {
-      big: bySlug('cekmotor'),
-      tall: bySlug('uniflor'),
-      inverse: bySlug('shipyard'),
-      highlight: bySlug('nomi')
-    },
-    projectCount: PROJECTS.length,
+    featuredList: picked,
+    projectCount: projects.length,
     experience,
-    skillGroups,
+    skillGroups: settings.skillGroups,
+    languages: settings.languages,
     posts: posts.slice(0, 3)
   };
 }

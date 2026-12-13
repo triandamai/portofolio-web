@@ -59,3 +59,109 @@ create index if not exists analytics_events_path_idx
 
 -- Lock down direct client access; SvelteKit server uses SUPABASE_SERVICE_ROLE_KEY
 alter table public.analytics_events enable row level security;
+
+-- ============================================================================
+-- 3. Site Settings (singleton row id = 'default')
+-- ============================================================================
+create table if not exists public.site_settings (
+  id text primary key check (id = 'default'),
+  default_theme text not null default 'light' check (default_theme in ('light', 'dark', 'system')),
+  default_scheme text not null default 'reef' check (default_scheme in ('reef', 'dusk', 'phantom', 'canopy', 'senja')),
+  contact_email text not null default 'triandamai@gmail.com',
+  github_url text not null default 'https://github.com/triandamai',
+  linkedin_url text not null default 'https://linkedin.com/in/triandamai',
+  languages jsonb not null default '[]'::jsonb,
+  skill_groups jsonb not null default '[]'::jsonb,
+  seo_title text not null default 'Trian Damai · Android & software engineer',
+  seo_description text not null default 'Trian Damai, software engineer from East Kalimantan, now in Jakarta. Android apps for banks and government, plus web products and a self-hosted PaaS.',
+  seo_og_image text not null default '/og-image.png',
+  ai_system_prompt text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+create or replace trigger trg_site_settings_updated_at
+  before update on public.site_settings
+  for each row execute function public.set_updated_at();
+
+alter table public.site_settings enable row level security;
+
+-- ============================================================================
+-- 4. Work / Projects
+-- ============================================================================
+create table if not exists public.projects (
+  slug text primary key check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 120),
+  title text not null check (char_length(trim(title)) > 0),
+  description text not null default '',
+  content text not null default '',
+  tech text[] not null default '{}',
+  repo text not null default '',
+  demo text not null default '',
+  year integer not null default 2025,
+  featured boolean not null default false,
+  thumbnail_type text not null default 'image' check (thumbnail_type in ('image', 'live_url', 'none')),
+  thumbnail_url text not null default '',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists projects_sort_year_idx
+  on public.projects (sort_order asc, year desc);
+
+create or replace trigger trg_projects_updated_at
+  before update on public.projects
+  for each row execute function public.set_updated_at();
+
+alter table public.projects enable row level security;
+
+-- ============================================================================
+-- 5. Outdoors / Trails
+-- ============================================================================
+create table if not exists public.trails (
+  id text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(id) <= 120),
+  name text not null check (char_length(trim(name)) > 0),
+  location text not null default '',
+  region text not null default 'Java',
+  elevation text not null default '',
+  distance text not null default '',
+  date text not null default '',
+  description text not null default '',
+  tags text[] not null default '{}',
+  photos text[] not null default '{}',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists trails_sort_date_idx
+  on public.trails (sort_order asc, date desc);
+
+create or replace trigger trg_trails_updated_at
+  before update on public.trails
+  for each row execute function public.set_updated_at();
+
+alter table public.trails enable row level security;
+
+-- ============================================================================
+-- 6. Work Experience
+-- ============================================================================
+create table if not exists public.experiences (
+  id text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(id) <= 120),
+  company text not null check (char_length(trim(company)) > 0),
+  role text not null check (char_length(trim(role)) > 0),
+  period text not null default '',
+  location text not null default '',
+  highlights text[] not null default '{}',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists experiences_sort_idx
+  on public.experiences (sort_order asc);
+
+create or replace trigger trg_experiences_updated_at
+  before update on public.experiences
+  for each row execute function public.set_updated_at();
+
+alter table public.experiences enable row level security;

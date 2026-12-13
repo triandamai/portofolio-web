@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getNomiConfig, type NomiAskResult } from '$lib/server/nomi';
+import { getSiteSettings } from '$lib/server/portfolio';
 
 const MAX_QUESTION_LEN = 2000;
 const MAX_SESSION_LEN = 200;
@@ -32,7 +33,13 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
       ? body.session_id.trim().slice(0, MAX_SESSION_LEN)
       : `vis_${crypto.randomUUID()}`;
 
-  const context = typeof body.context === 'string' ? body.context.slice(0, 1000) : undefined;
+  const visitorContext = typeof body.context === 'string' ? body.context.slice(0, 500) : '';
+  const settings = await getSiteSettings();
+  const contextParts = [
+    settings.aiSystemPrompt ? `SYSTEM PERSONA INSTRUCTIONS:\n${settings.aiSystemPrompt}` : '',
+    visitorContext ? `VISITOR CONTEXT: ${visitorContext}` : ''
+  ].filter(Boolean);
+  const context = contextParts.join('\n\n') || undefined;
   const metadata =
     body.metadata && typeof body.metadata === 'object' ? (body.metadata as Record<string, unknown>) : undefined;
 

@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { Card, Chip, Icon, SectionHeader } from '$lib/v2';
+  import { Card, Chip, Icon, SectionHeader, SeoHead } from '$lib/v2';
   let { data } = $props();
 </script>
 
-<svelte:head>
-  <title>Writing · Trian Damai</title>
-  <meta name="description" content="Notes by Trian Damai on Rust, Android and the things I figured out the hard way." />
-</svelte:head>
+<SeoHead
+  title="Writing · Trian Damai"
+  description="Notes by Trian Damai on Rust, Android and the things I figured out the hard way."
+  image={data.settings.seoOgImage}
+/>
 
 <section>
   <SectionHeader level={1} file="blog/" title="Writing" description="Things I figured out the hard way, written down so I don't have to again." />

@@ -6,7 +6,7 @@
   import {
     NavRail, NavBar, Fab, IconButton, GradientPicker, ThemeToggle, Snackbar, Shape, appearance, type NavItem
   } from '$lib/v2';
-  import { PREPAINT_SCRIPT } from '$lib/v2/stores/appearance.svelte';
+  import { buildPrepaintScript } from '$lib/v2/stores/appearance.svelte';
   import ContactFooter from '$lib/v2/sections/ContactFooter.svelte';
   import { AiModeHost, aiMode } from '$lib/v2/ai';
 
@@ -22,8 +22,20 @@
 
   // The contact page is the footer's full-size version, so don't show both.
   const showFooter = $derived(page.url.pathname !== '/contact');
+  const prepaint = $derived(
+    buildPrepaintScript(data.settings.defaultTheme, data.settings.defaultScheme)
+  );
+  const aiContext = $derived({
+    posts: data.aiPosts,
+    contactEmail: data.settings.contactEmail
+  });
 
-  onMount(() => appearance.init());
+  onMount(() =>
+    appearance.init({
+      defaultTheme: data.settings.defaultTheme,
+      defaultScheme: data.settings.defaultScheme
+    })
+  );
 
   afterNavigate(({ to }) => {
     const pathname = to?.url.pathname;
@@ -38,7 +50,7 @@
 </script>
 
 <svelte:head>
-  {@html `<script>${PREPAINT_SCRIPT}</script>`}
+  {@html `<script>${prepaint}</script>`}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..1000&display=swap" />
@@ -76,16 +88,22 @@
       {@render children()}
     </main>
 
-    {#if showFooter}<ContactFooter />{/if}
+    {#if showFooter}
+      <ContactFooter
+        email={data.settings.contactEmail}
+        github={data.settings.githubUrl}
+        linkedin={data.settings.linkedinUrl}
+      />
+    {/if}
 
-    <AiModeHost slot="dock" context={{ posts: data.aiPosts }} />
+    <AiModeHost slot="dock" context={aiContext} />
   </div>
 </div>
 
 {#if !aiMode.enabled}
   <div class="bar-wrap"><NavBar items={NAV} pathname={page.url.pathname} /></div>
 {/if}
-<AiModeHost slot="overlay" context={{ posts: data.aiPosts }} />
+<AiModeHost slot="overlay" context={aiContext} />
 <Snackbar />
 
 <style>

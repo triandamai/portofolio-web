@@ -17,6 +17,22 @@
 
   let dockComposer = $state<AiComposer | null>(null);
 
+  const isLandingAi = $derived(slot !== 'dock' && aiMode.enabled && !aiMode.hasConversation);
+
+  // Lock landing page scroll & hide scrollbar while AI Mode landing dock is active
+  $effect(() => {
+    if (!isLandingAi || typeof document === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const html = document.documentElement;
+    const body = document.body;
+    html.classList.add('ai-landing-lock');
+    body.classList.add('ai-landing-lock');
+    return () => {
+      html.classList.remove('ai-landing-lock');
+      body.classList.remove('ai-landing-lock');
+    };
+  });
+
   function handleWindowKeydown(event: KeyboardEvent) {
     if (slot === 'dock') return;
     if (event.key === 'Escape' && aiMode.enabled) {
@@ -88,20 +104,38 @@
 {/if}
 
 <style>
+  :global(html.ai-landing-lock),
+  :global(body.ai-landing-lock) {
+    overflow: hidden !important;
+    height: 100dvh;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+  :global(html.ai-landing-lock::-webkit-scrollbar),
+  :global(body.ai-landing-lock::-webkit-scrollbar) {
+    display: none;
+  }
+
   .landing-dock {
-    position: sticky;
+    position: fixed;
+    left: var(--rail-w);
+    right: 0;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 65;
-    width: 100%;
     max-width: 100%;
     min-width: 0;
-    margin-top: auto;
-    padding: 0;
+    padding-inline: clamp(16px, 3vw, 40px) clamp(16px, 4vw, 56px);
     background: transparent;
     pointer-events: none;
     opacity: 1;
     translate: 0 0;
     transition: opacity .3s ease-out, translate .35s var(--spring-fast);
+  }
+  @media (max-width: 840px) {
+    .landing-dock {
+      left: 0;
+      padding-inline: 16px;
+    }
   }
   @starting-style {
     .landing-dock {

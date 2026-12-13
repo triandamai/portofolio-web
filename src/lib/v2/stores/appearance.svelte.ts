@@ -20,10 +20,24 @@ const SCHEME_KEY = 'v2-scheme';
 const MODE_KEY = 'v2-mode';
 
 /**
- * Runs inline in <head> before first paint so a returning visitor never
- * sees the default scheme flash. Kept as a string because it ships as-is.
+ * Builds the inline <head> prepaint script using the admin-configured default theme & scheme
+ * so visitors immediately get the configured look with zero FOUC, while still honoring any
+ * explicit preference a returning visitor toggled in localStorage.
  */
-export const PREPAINT_SCRIPT = `(function(){try{var d=document.documentElement;var s=localStorage.getItem('${SCHEME_KEY}');d.dataset.scheme=s||'${DEFAULT_SCHEME}';var m=localStorage.getItem('${MODE_KEY}');if(m==='light'||m==='dark')d.dataset.theme=m;}catch(e){document.documentElement.dataset.scheme='${DEFAULT_SCHEME}';}})();`;
+export function buildPrepaintScript(
+  defaultTheme: 'light' | 'dark' | 'system' = 'light',
+  defaultScheme: SchemeId = DEFAULT_SCHEME
+): string {
+  const safeScheme = SCHEMES.some((s) => s.id === defaultScheme) ? defaultScheme : DEFAULT_SCHEME;
+  const safeTheme = defaultTheme === 'light' || defaultTheme === 'dark' || defaultTheme === 'system' ? defaultTheme : 'light';
+  const defaultThemeFallback = safeTheme === 'system' ? '' : `else{d.dataset.theme='${safeTheme}';}`;
+  return `(function(){try{var d=document.documentElement;var s=localStorage.getItem('${SCHEME_KEY}');d.dataset.scheme=s||'${safeScheme}';var m=localStorage.getItem('${MODE_KEY}');if(m==='light'||m==='dark'){d.dataset.theme=m;}${defaultThemeFallback}}catch(e){document.documentElement.dataset.scheme='${safeScheme}';}})();`;
+}
+
+/**
+ * Default prepaint script (used in admin or when no site settings override is passed).
+ */
+export const PREPAINT_SCRIPT = buildPrepaintScript('system', DEFAULT_SCHEME);
 
 function createAppearance() {
   let scheme = $state<SchemeId>(DEFAULT_SCHEME);
@@ -38,16 +52,42 @@ function createAppearance() {
     get mode() { return mode; },
     get dark() { return mode === 'dark'; },
 
-    init() {
+    init(defaults?: { defaultTheme?: 'light' | 'dark' | 'system'; defaultScheme?: SchemeId }) {
+      const fallbackScheme =
+        defaults?.defaultScheme && SCHEMES.some((s) => s.id === defaults.defaultScheme)
+          ? defaults.defaultScheme
+          : DEFAULT_SCHEME;
+      const fallbackTheme = defaults?.defaultTheme ?? 'system';
+
       const root = document.documentElement;
-      const saved = root.dataset.scheme as SchemeId | undefined;
-      scheme = SCHEMES.some((s) => s.id === saved) ? (saved as SchemeId) : DEFAULT_SCHEME;
+      let savedScheme: string | null = null;
+      let savedMode: string | null = null;
+      try {
+        savedScheme = localStorage.getItem(SCHEME_KEY);
+        savedMode = localStorage.getItem(MODE_KEY);
+      } catch {}
+
+      scheme =
+        savedScheme && SCHEMES.some((s) => s.id === savedScheme)
+          ? (savedScheme as SchemeId)
+          : fallbackScheme;
       root.dataset.scheme = scheme;
-      const explicit = root.dataset.theme;
-      mode = explicit === 'dark' || explicit === 'light' ? explicit : systemDark() ? 'dark' : 'light';
+
+      if (savedMode === 'dark' || savedMode === 'light') {
+        mode = savedMode;
+        root.dataset.theme = savedMode;
+      } else if (fallbackTheme === 'dark' || fallbackTheme === 'light') {
+        mode = fallbackTheme;
+        root.dataset.theme = fallbackTheme;
+      } else {
+        delete root.dataset.theme;
+        mode = systemDark() ? 'dark' : 'light';
+      }
 
       const mq = matchMedia('(prefers-color-scheme: dark)');
-      const onChange = () => { if (!root.dataset.theme) mode = mq.matches ? 'dark' : 'light'; };
+      const onChange = () => {
+        if (!root.dataset.theme) mode = mq.matches ? 'dark' : 'light';
+      };
       mq.addEventListener('change', onChange);
       return () => mq.removeEventListener('change', onChange);
     },

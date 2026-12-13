@@ -21,7 +21,11 @@
 
   const NAV: NavItem[] = [
     { href: '/admin', label: 'Analytics', icon: 'monitoring' },
-    { href: '/admin/blog', label: 'Blog', icon: 'edit_note', match: ['/admin/blog'] }
+    { href: '/admin/projects', label: 'Work', icon: 'deployed_code', match: ['/admin/projects'] },
+    { href: '/admin/experience', label: 'Experience', icon: 'work_history', match: ['/admin/experience'] },
+    { href: '/admin/outdoors', label: 'Outdoors', icon: 'landscape', match: ['/admin/outdoors'] },
+    { href: '/admin/blog', label: 'Blog', icon: 'edit_note', match: ['/admin/blog'] },
+    { href: '/admin/settings', label: 'Settings', icon: 'tune', match: ['/admin/settings'] }
   ];
 
   const isLogin = $derived(page.url.pathname === '/admin/login');

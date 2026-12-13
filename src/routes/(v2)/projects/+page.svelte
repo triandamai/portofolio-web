@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ButtonGroup, SectionHeader } from '$lib/v2';
+  import { ButtonGroup, SectionHeader, SeoHead } from '$lib/v2';
   import ProjectCard from '$lib/v2/sections/ProjectCard.svelte';
   import { projectKind, type ProjectKind } from '$lib/v2/content';
 
@@ -15,10 +15,11 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Projects · Trian Damai</title>
-  <meta name="description" content="Products Trian Damai built and shipped: cekmotor.id, Shipyard, uniflor.ac.id, Arta, Tudu and this portfolio." />
-</svelte:head>
+<SeoHead
+  title="Projects · Trian Damai"
+  description="Products Trian Damai built and shipped: cekmotor.id, Shipyard, uniflor.ac.id, Nomi, Arta, Tudu and more."
+  image={data.settings.seoOgImage}
+/>
 
 <section>
   <SectionHeader level={1} file="projects/" title="Things I built and finished"

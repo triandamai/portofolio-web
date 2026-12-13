@@ -55,7 +55,7 @@ interface PendingWaiter {
   reject: (err: Error) => void;
 }
 
-function buildNomiBlocks(rawUi: unknown, answered: boolean): GenerativeBlock[] {
+function buildNomiBlocks(rawUi: unknown, answered: boolean, contactEmail = EMAIL): GenerativeBlock[] {
   const blocks: GenerativeBlock[] = normalizeNomiBlocks(rawUi);
 
   // Rule 5: When answered is false and no ContactCTA was emitted, add a polite fallback CTA
@@ -63,9 +63,9 @@ function buildNomiBlocks(rawUi: unknown, answered: boolean): GenerativeBlock[] {
     blocks.push({
       type: 'ContactCTA',
       props: {
-        title: 'Want to ask Trian directly?',
-        description: "Not completely sure on that one — feel free to message Trian directly and he'll get back to you.",
-        email: EMAIL
+        title: 'Want to reach me directly?',
+        description: "I'm not completely sure on that one — feel free to message or email me directly and I'll get back to you.",
+        email: contactEmail
       }
     });
   }
@@ -403,7 +403,7 @@ class AiModeStore {
         });
         this.updateAssistantMessage(assistantId, {
           text: unwrapped.answer || (unwrapped.answered ? '' : "I couldn't find an answer for that yet."),
-          blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered),
+          blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered, context.contactEmail || EMAIL),
           source: 'nomi',
           answered: unwrapped.answered,
           status: 'done'
@@ -426,7 +426,7 @@ class AiModeStore {
 
       this.updateAssistantMessage(assistantId, {
         text: unwrapped.answer || (unwrapped.answered ? '' : "I couldn't find an answer for that yet."),
-        blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered),
+        blocks: buildNomiBlocks(unwrapped.ui, unwrapped.answered, context.contactEmail || EMAIL),
         source: 'nomi',
         answered: unwrapped.answered,
         status: 'done'
@@ -439,9 +439,9 @@ class AiModeStore {
           {
             type: 'ContactCTA',
             props: {
-              title: 'Reach Trian directly',
-              description: 'Feel free to send an email or message and Trian will reply directly.',
-              email: EMAIL
+              title: 'Reach me directly',
+              description: "Feel free to send an email or message and I'll reply directly.",
+              email: context.contactEmail || EMAIL
             }
           }
         ],

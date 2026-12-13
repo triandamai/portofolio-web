@@ -1,5 +1,4 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { listExperiences } from '$lib/server/portfolio';
 
 export interface ExperienceEntry {
   company: string;
@@ -9,11 +8,14 @@ export interface ExperienceEntry {
   highlights: string[];
 }
 
-export function load() {
-  const raw = readFileSync(
-    join(process.cwd(), 'src/lib/content/experience.json'),
-    'utf-8'
-  );
-  const entries: ExperienceEntry[] = JSON.parse(raw);
-  return { entries, raw };
+export async function load() {
+  const entries = await listExperiences();
+  const clean: ExperienceEntry[] = entries.map(({ company, role, period, location, highlights }) => ({
+    company,
+    role,
+    period,
+    location,
+    highlights
+  }));
+  return { entries: clean, raw: JSON.stringify(clean, null, 2) };
 }

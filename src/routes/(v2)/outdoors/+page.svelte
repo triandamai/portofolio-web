@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Chip, Icon, SectionHeader } from '$lib/v2';
+  import { Card, Chip, Icon, SectionHeader, SeoHead } from '$lib/v2';
   import SummitChart from '$lib/v2/sections/SummitChart.svelte';
   import { meters } from '$lib/v2/outdoors';
 
@@ -25,10 +25,11 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Outdoors · Trian Damai</title>
-  <meta name="description" content="Trian Damai's trail log: volcano summits and rainforest treks across Java." />
-</svelte:head>
+<SeoHead
+  title="Outdoors · Trian Damai"
+  description="Trian Damai's trail log: volcano summits and rainforest treks across Java."
+  image={data.settings.seoOgImage}
+/>
 
 <section>
   <SectionHeader level={1} file="outdoors.log" title="Off the screen"

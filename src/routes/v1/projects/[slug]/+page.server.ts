@@ -1,18 +1,8 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { error } from '@sveltejs/kit';
-import { PROJECTS } from '$lib/content/index';
-import { parseFrontmatter } from '$lib/utils/markdown';
+import { getProject } from '$lib/server/portfolio';
 
-export function load({ params }: { params: { slug: string } }) {
-  const { slug } = params;
-  const project = PROJECTS.find(p => p.slug === slug);
-  if (!project) throw error(404, `Project "${slug}" not found`);
-
-  const raw = readFileSync(
-    join(process.cwd(), `src/lib/content/projects/${slug}.md`),
-    'utf-8'
-  );
-  const { body } = parseFrontmatter(raw);
-  return { project, content: body };
+export async function load({ params }: { params: { slug: string } }) {
+  const project = await getProject(params.slug);
+  if (!project) throw error(404, `Project "${params.slug}" not found`);
+  return { project, content: project.content || project.description };
 }

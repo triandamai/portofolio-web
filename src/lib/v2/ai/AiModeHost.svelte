@@ -60,17 +60,18 @@
 {#if (slot === 'all' || slot === 'dock') && aiMode.enabled && !aiMode.hasConversation}
   <!-- First open: sticky floating composer at the bottom of the landing column with no background container -->
   <div class="landing-dock" role="region" aria-label="AI Mode composer">
-    <div class="dock-inner">
-      <AiPrivacyBadge align="right" />
-      <AiComposer
-        bind:this={dockComposer}
-        showStarters
-        disabled={aiMode.isGenerating}
-        onSubmit={handleSend}
-        onClose={() => aiMode.close()}
-      />
-    </div>
+    <AiComposer
+      bind:this={dockComposer}
+      showStarters
+      disabled={aiMode.isGenerating}
+      onSubmit={handleSend}
+      onClose={() => aiMode.close()}
+    />
   </div>
+{/if}
+
+{#if (slot === 'all' || slot === 'overlay') && aiMode.enabled}
+  <AiPrivacyBadge />
 {/if}
 
 {#if (slot === 'all' || slot === 'overlay') && aiMode.enabled && aiMode.hasConversation}
@@ -101,16 +102,6 @@
     opacity: 1;
     translate: 0 0;
     transition: opacity .3s ease-out, translate .35s var(--spring-fast);
-  }
-  .dock-inner {
-    width: 100%;
-    max-width: 760px;
-    min-width: 0;
-    margin-inline: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    pointer-events: none;
   }
   @starting-style {
     .landing-dock {

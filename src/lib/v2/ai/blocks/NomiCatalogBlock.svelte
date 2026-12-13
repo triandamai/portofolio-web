@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Button, Chip, Icon, Shape, snackbar } from '$lib/v2';
   import { isExternalUrl, type NomiCatalogBlock } from '../nomi-blocks';
+  import HeroIntroBlock from './HeroIntroBlock.svelte';
 
   type Props = {
     block: NomiCatalogBlock;
@@ -19,24 +20,7 @@
 </script>
 
 {#if block.type === 'HeroIntro'}
-  <section class="hero-intro">
-    <div class="hero-head">
-      <Shape name="cookie9" size="42px" color="var(--hero-ink)" motion="spin" speed={28}>
-        <span class="hero-ico"><Icon name="auto_awesome" fill /></span>
-      </Shape>
-      <div>
-        <h3>{block.props.headline}</h3>
-        {#if block.props.subtitle}<p>{block.props.subtitle}</p>{/if}
-      </div>
-    </div>
-    {#if block.props.badges.length > 0}
-      <div class="badges">
-        {#each block.props.badges as badge (badge)}
-          <span class="badge">{badge}</span>
-        {/each}
-      </div>
-    {/if}
-  </section>
+  <HeroIntroBlock props={block.props} {onNavigate} />
 {:else if block.type === 'ProjectCard'}
   <article class="project-card">
     <h4>{block.props.title}</h4>
@@ -220,49 +204,6 @@
 {/if}
 
 <style>
-  .hero-intro {
-    background: var(--grad);
-    color: var(--hero-ink);
-    border-radius: var(--r-xl);
-    padding: 20px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .hero-head {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .hero-ico {
-    display: grid;
-    place-items: center;
-    color: var(--primary);
-  }
-  .hero-ico :global(.msr) { font-size: 18px; }
-  .hero-intro h3 {
-    font-family: var(--font-display);
-    font-size: 24px;
-    font-weight: 800;
-    line-height: 1.1;
-  }
-  .hero-intro p {
-    font-size: 14.5px;
-    opacity: .9;
-    margin-top: 4px;
-  }
-  .badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .badge {
-    font: 600 11.5px/1 var(--font-mono);
-    padding: 6px 10px;
-    border-radius: var(--r-full);
-    background: color-mix(in srgb, var(--hero-ink) 14%, transparent);
-  }
-
   .project-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

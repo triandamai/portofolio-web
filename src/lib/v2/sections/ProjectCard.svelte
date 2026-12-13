@@ -8,14 +8,34 @@
   type Props = { project: ProjectMeta; variant?: 'filled' | 'inverse'; radius?: string; tall?: boolean; big?: boolean; maxTech?: number; class?: string };
   let { project, variant = 'filled', radius, tall = false, big = false, maxTech = 4, class: cls = '' }: Props = $props();
 
-  const cover = $derived(COVERS[project.slug]);
+  const thumbType = $derived.by(() => {
+    if (project.thumbnailType) return project.thumbnailType;
+    if (project.thumbnailUrl) return 'image';
+    return COVERS[project.slug] ? 'image' : 'none';
+  });
+
+  const thumbUrl = $derived(project.thumbnailUrl || COVERS[project.slug] || (thumbType === 'live_url' ? project.demo : ''));
   const host = $derived(projectHost(project));
 </script>
 
 <Card href="/projects/{project.slug}" {variant} {radius} class="project {cls}">
   <div class="shot" class:tall class:big>
-    {#if cover}
-      <img src={cover} alt="{project.title} screenshot" loading="lazy" />
+    {#if thumbType === 'image' && thumbUrl}
+      <img src={thumbUrl} alt="{project.title} preview" loading="lazy" />
+    {:else if thumbType === 'live_url' && thumbUrl}
+      <div class="live-wrap">
+        <div class="placeholder"><Shape name="flower" size="34%" color="var(--hero-ink)" motion="spin" speed={30} /></div>
+        <iframe
+          class="live-frame"
+          src={thumbUrl}
+          title="{project.title} live preview"
+          sandbox="allow-scripts allow-same-origin"
+          loading="lazy"
+          tabindex="-1"
+          aria-hidden="true"
+        ></iframe>
+        <span class="live-badge">live</span>
+      </div>
     {:else}
       <div class="placeholder"><Shape name="flower" size="38%" color="var(--hero-ink)" motion="spin" speed={30} /></div>
     {/if}
@@ -41,6 +61,40 @@
   img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .8s var(--spring); }
   :global(.project:hover) img { transform: scale(1.04); }
   .placeholder { width: 100%; height: 100%; display: grid; place-items: center; background: var(--grad); }
+
+  .live-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .live-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 250%;
+    height: 250%;
+    border: 0;
+    transform: scale(0.4);
+    transform-origin: 0 0;
+    pointer-events: none;
+    background: var(--surface);
+  }
+  .live-badge {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    font: 700 10px/1 var(--font-mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: var(--r-full);
+    background: color-mix(in srgb, var(--hero-ink) 80%, transparent);
+    color: var(--hero-paper);
+    backdrop-filter: blur(6px);
+  }
+
   .body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
   .meta { display: flex; justify-content: space-between; gap: 12px; font: 600 12px/1 var(--font-mono); opacity: .75; }
   h3 { font-family: var(--font-display); font-size: 28px; line-height: 1.05; font-weight: 750; font-variation-settings: 'wdth' 80, 'opsz' 48, 'wght' 750; letter-spacing: -.015em; }

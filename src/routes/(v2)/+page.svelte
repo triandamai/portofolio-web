@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Chip, Icon, List, ListItem, SectionHeader, Shape, SplitButton } from '$lib/v2';
+  import { Button, Chip, Icon, List, ListItem, SectionHeader, SeoHead, Shape, SplitButton } from '$lib/v2';
   import HeroArt from '$lib/v2/sections/HeroArt.svelte';
   import ProjectCard from '$lib/v2/sections/ProjectCard.svelte';
   import { RESUMES } from '$lib/v2/content';
@@ -22,11 +22,21 @@
   const shortPeriod = (period: string) => period.replace(/Present/i, 'now');
 </script>
 
-<svelte:head>
-  <title>Trian Damai · Android & software engineer</title>
-  <meta name="description" content="Trian Damai, software engineer from East Kalimantan, now in Jakarta. Android apps for banks and government, plus web products and a self-hosted PaaS." />
-  <link rel="canonical" href="https://trian.space/" />
-</svelte:head>
+<SeoHead
+  title={data.settings.seoTitle}
+  description={data.settings.seoDescription}
+  image={data.settings.seoOgImage}
+  path="/"
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: 'Trian Damai',
+    url: 'https://trian.space',
+    email: `mailto:${data.settings.contactEmail}`,
+    jobTitle: 'Software Engineer',
+    sameAs: [data.settings.githubUrl, data.settings.linkedinUrl].filter(Boolean)
+  }}
+/>
 
 <!-- Hero -->
 <section class="hero" aria-labelledby="hero-title">
@@ -62,10 +72,18 @@
 <section id="work" aria-labelledby="work-title">
   <SectionHeader id="work-title" file="projects/" title="Things I built and finished" />
   <div class="bento">
-    <ProjectCard project={data.featured.big} big class="c-big" />
-    <ProjectCard project={data.featured.tall} tall maxTech={2} class="c-tall" />
-    <ProjectCard project={data.featured.inverse} variant="inverse" maxTech={3} class="c-half" />
-    <ProjectCard project={data.featured.highlight} radius="var(--r-xxl) var(--r-sm) var(--r-xxl) var(--r-xxl)" class="c-half" />
+    {#if data.featuredList[0]}
+      <ProjectCard project={data.featuredList[0]} big class="c-big" />
+    {/if}
+    {#if data.featuredList[1]}
+      <ProjectCard project={data.featuredList[1]} tall maxTech={2} class="c-tall" />
+    {/if}
+    {#if data.featuredList[2]}
+      <ProjectCard project={data.featuredList[2]} variant="inverse" maxTech={3} class="c-half" />
+    {/if}
+    {#if data.featuredList[3]}
+      <ProjectCard project={data.featuredList[3]} radius="var(--r-xxl) var(--r-sm) var(--r-xxl) var(--r-xxl)" class="c-half" />
+    {/if}
   </div>
   <div class="see-all">
     <Button variant="tonal" size="md" trailingIcon="arrow_forward" href="/projects">See all {data.projectCount} projects</Button>
@@ -118,6 +136,22 @@
     {/each}
   </div>
   <p class="legend"><span class="skill" data-l="daily"><span class="lv"></span>daily</span><span class="skill" data-l="proficient"><span class="lv"></span>proficient</span><span class="skill" data-l="exploring"><span class="lv"></span>exploring</span></p>
+  {#if data.languages?.length}
+    <div class="lang-strip" aria-label="Systems and languages">
+      <div class="lang-head">
+        <Shape name="cookie9" size="24px" color="var(--secondary)" />
+        <span>Languages & Systems</span>
+      </div>
+      <div class="lang-list">
+        {#each data.languages as lang (lang.name)}
+          <div class="lang-pill" title={lang.note}>
+            <strong>{lang.name}</strong>
+            {#if lang.note}<span>{lang.note}</span>{/if}
+          </div>
+        {/each}
+      </div>
+    </div>
+  {/if}
 </section>
 
 <!-- Writing -->
@@ -214,6 +248,36 @@
   .skill.dim { opacity: .22; transform: scale(.96); }
   .legend { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
   .legend .skill { height: 28px; font-size: 12px; font-family: var(--font-mono); }
+  .lang-strip {
+    background: var(--sc-low);
+    border-radius: var(--r-xl);
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lang-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 700 15px/1 var(--font-mono);
+    color: var(--on-surface);
+  }
+  .lang-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 8px;
+  }
+  .lang-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: var(--r-md);
+    background: var(--sc);
+  }
+  .lang-pill strong { font-size: 14px; font-weight: 650; }
+  .lang-pill span { font-size: 12.5px; color: var(--on-surface-v); line-height: 1.35; }
 
   /* Writing */
   .writing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }

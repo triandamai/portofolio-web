@@ -1,5 +1,6 @@
-import { skillGroups, languages } from '$lib/content/skills';
+import { getSiteSettings } from '$lib/server/portfolio';
 
-export function load() {
-  return { skillGroups, languages };
+export async function load() {
+  const settings = await getSiteSettings();
+  return { skillGroups: settings.skillGroups, languages: settings.languages };
 }

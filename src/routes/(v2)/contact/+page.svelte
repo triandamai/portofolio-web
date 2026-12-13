@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { Button, Chip, IconButton, List, ListItem, SectionHeader, Shape, TextField, snackbar } from '$lib/v2';
-  import { EMAIL, GITHUB, LINKEDIN } from '$lib/v2/content';
+  import { Button, Chip, IconButton, List, ListItem, SectionHeader, SeoHead, Shape, TextField, snackbar } from '$lib/v2';
 
   let { data } = $props();
+
+  const contactEmail = $derived(data.settings.contactEmail);
+  const githubUrl = $derived(data.settings.githubUrl);
+  const linkedinUrl = $derived(data.settings.linkedinUrl);
+  const githubLabel = $derived(githubUrl.replace(/^https?:\/\/(www\.)?/, ''));
+  const linkedinLabel = $derived(linkedinUrl.replace(/^https?:\/\/(www\.)?/, ''));
 
   let name = $state('');
   let email = $state('');
@@ -10,10 +15,10 @@
 
   async function copyEmail() {
     try {
-      await navigator.clipboard.writeText(EMAIL);
+      await navigator.clipboard.writeText(contactEmail);
       snackbar.show('Email copied');
     } catch {
-      snackbar.show(`Copy failed. The address is ${EMAIL}`);
+      snackbar.show(`Copy failed. The address is ${contactEmail}`);
     }
   }
 
@@ -22,15 +27,16 @@
     e.preventDefault();
     const subject = encodeURIComponent(`Message from ${name}`);
     const body = encodeURIComponent(`From: ${name} <${email}>\n\n${message}`);
-    window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${contactEmail}?subject=${subject}&body=${body}`;
     snackbar.show('Opening your email app with the message filled in');
   }
 </script>
 
-<svelte:head>
-  <title>Contact · Trian Damai</title>
-  <meta name="description" content="Get in touch with Trian Damai, software engineer open to full-time roles, freelance projects and consulting." />
-</svelte:head>
+<SeoHead
+  title="Contact · Trian Damai"
+  description="Get in touch with Trian Damai, software engineer open to full-time roles, freelance projects and consulting."
+  image={data.settings.seoOgImage}
+/>
 
 <section>
   <header class="hero">
@@ -50,17 +56,17 @@
     <div class="col">
       <div class="email-card">
         <span class="k">email · fastest</span>
-        <a class="addr" href="mailto:{EMAIL}">{EMAIL}</a>
+        <a class="addr" href="mailto:{contactEmail}">{contactEmail}</a>
         <div class="row">
           <Button icon="content_copy" onclick={copyEmail}>Copy address</Button>
-          <IconButton icon="open_in_new" label="Open in your email app" variant="tonal" href="mailto:{EMAIL}" />
+          <IconButton icon="open_in_new" label="Open in your email app" variant="tonal" href="mailto:{contactEmail}" />
         </div>
         {#if data.responseTime}<p class="note">{data.responseTime}</p>{/if}
       </div>
 
       <List label="Elsewhere">
-        <ListItem headline="GitHub" supporting="github.com/triandamai" icon="code" href={GITHUB} external />
-        <ListItem headline="LinkedIn" supporting="linkedin.com/in/triandamai" icon="badge" href={LINKEDIN} external />
+        <ListItem headline="GitHub" supporting={githubLabel} icon="code" href={githubUrl} external />
+        <ListItem headline="LinkedIn" supporting={linkedinLabel} icon="badge" href={linkedinUrl} external />
       </List>
 
       {#if data.openTo.length}

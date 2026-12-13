@@ -1,5 +1,5 @@
-import { PROJECTS } from '$lib/content/index';
+import { listProjects } from '$lib/server/portfolio';
 
-export function load() {
-  return { projects: PROJECTS };
+export async function load() {
+  return { projects: await listProjects() };
 }

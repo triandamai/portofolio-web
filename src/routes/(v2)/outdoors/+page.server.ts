@@ -1,5 +1,5 @@
-import { trails } from '$lib/content/outdoors';
+import { listTrails } from '$lib/server/portfolio';
 
-export function load() {
-  return { trails };
+export async function load() {
+  return { trails: await listTrails() };
 }

@@ -7,6 +7,8 @@ export interface ProjectMeta {
   demo: string;
   year: number;
   featured: boolean;
+  thumbnailType?: 'image' | 'live_url' | 'none';
+  thumbnailUrl?: string;
 }
 
 export interface SnippetMeta {

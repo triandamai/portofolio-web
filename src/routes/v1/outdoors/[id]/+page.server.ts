@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { trails } from '$lib/content/outdoors';
+import { getTrail } from '$lib/server/portfolio';
 
-export function load({ params }: { params: { id: string } }) {
-  const trail = trails.find(t => t.id === params.id);
+export async function load({ params }: { params: { id: string } }) {
+  const trail = await getTrail(params.id);
   if (!trail) error(404, 'Trail not found');
   return { trail };
 }

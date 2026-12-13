@@ -18,6 +18,7 @@
 
   let scrollEl = $state<HTMLDivElement | null>(null);
   let composerRef = $state<AiComposer | null>(null);
+  let positionedInitially = false;
 
   // Lock background page scroll while chat overlay is active (prevents iOS Safari rubber-band overlap)
   $effect(() => {
@@ -28,17 +29,26 @@
     };
   });
 
+  // On mount / resume, snap directly to the bottom synchronously before paint so the
+  // user immediately sees the latest messages instead of starting at the top and scrolling down.
   $effect(() => {
+    const el = scrollEl;
     const count = messages.length;
     const lastStatus = messages[count - 1]?.status;
-    if (count > 0) {
-      void lastStatus;
-      tick().then(() => {
-        if (scrollEl) {
-          scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: 'smooth' });
-        }
-      });
+    if (!el || count === 0) return;
+    void lastStatus;
+
+    if (!positionedInitially) {
+      el.scrollTop = el.scrollHeight;
+      positionedInitially = true;
+      return;
     }
+
+    tick().then(() => {
+      if (scrollEl) {
+        scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: 'smooth' });
+      }
+    });
   });
 
   /**

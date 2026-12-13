@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Icon, Prose, SectionHeader, Shape, SplitButton } from '$lib/v2';
+  import { Button, Icon, Prose, SectionHeader, SeoHead, Shape, SplitButton } from '$lib/v2';
   import { RESUMES } from '$lib/v2/content';
 
   let { data } = $props();
@@ -13,10 +13,11 @@
   ]);
 </script>
 
-<svelte:head>
-  <title>About · Trian Damai</title>
-  <meta name="description" content="Trian Damai grew up in East Kalimantan, started with Android app mods, and now ships mobile apps, web platforms and backends from Jakarta." />
-</svelte:head>
+<SeoHead
+  title="About · Trian Damai"
+  description="Trian Damai grew up in East Kalimantan, started with Android app mods, and now ships mobile apps, web platforms and backends from Jakarta."
+  image={data.settings.seoOgImage}
+/>
 
 <section>
   <SectionHeader level={1} file="about.md" title="From APK mods to production apps" />

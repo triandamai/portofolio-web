@@ -4,12 +4,19 @@
   import { snackbar } from '../stores/snackbar.svelte';
   import { EMAIL, GITHUB, LINKEDIN } from '../content';
 
+  type Props = {
+    email?: string;
+    github?: string;
+    linkedin?: string;
+  };
+  let { email = EMAIL, github = GITHUB, linkedin = LINKEDIN }: Props = $props();
+
   async function copyEmail() {
     try {
-      await navigator.clipboard.writeText(EMAIL);
+      await navigator.clipboard.writeText(email);
       snackbar.show('Email copied');
     } catch {
-      snackbar.show(`Copy failed. The address is ${EMAIL}`);
+      snackbar.show(`Copy failed. The address is ${email}`);
     }
   }
 </script>
@@ -17,13 +24,13 @@
 <footer class="foot" id="contact">
   <div class="copy">
     <h2>Got an app that<br /><span>needs shipping?</span></h2>
-    <a class="mail" href="mailto:{EMAIL}">{EMAIL}</a>
+    <a class="mail" href="mailto:{email}">{email}</a>
     <p class="note">I usually reply within 1–2 days. Open to full-time roles, freelance and consulting.</p>
   </div>
   <div class="links">
     <Fab icon="content_copy" label="Copy email" extended onclick={copyEmail} />
-    <Button variant="outlined" size="md" href={GITHUB} target="_blank" rel="noopener noreferrer" class="on-inverse">GitHub</Button>
-    <Button variant="outlined" size="md" href={LINKEDIN} target="_blank" rel="noopener noreferrer" class="on-inverse">LinkedIn</Button>
+    <Button variant="outlined" size="md" href={github} target="_blank" rel="noopener noreferrer" class="on-inverse">GitHub</Button>
+    <Button variant="outlined" size="md" href={linkedin} target="_blank" rel="noopener noreferrer" class="on-inverse">LinkedIn</Button>
   </div>
   <p class="legacy">
     <a href="/contact">Send a message</a> · <a href="/system">Design system</a>

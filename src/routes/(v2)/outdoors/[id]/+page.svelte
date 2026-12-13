@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Chip, Icon, Shape } from '$lib/v2';
+  import { Card, Chip, Icon, SeoHead, Shape } from '$lib/v2';
   import { meters } from '$lib/v2/outdoors';
 
   let { data } = $props();
@@ -15,10 +15,11 @@
   });
 </script>
 
-<svelte:head>
-  <title>{trail.name} · outdoors.log · Trian Damai</title>
-  <meta name="description" content={trail.description.slice(0, 155)} />
-</svelte:head>
+<SeoHead
+  title="{trail.name} · outdoors.log · Trian Damai"
+  description={trail.description.slice(0, 155)}
+  image={trail.photos?.[0] || data.settings.seoOgImage}
+/>
 
 <article>
   <header class="head">
@@ -42,6 +43,16 @@
   <div class="log">
     {#each paragraphs as p, i (i)}<p class:lead={i === 0}>{p}</p>{/each}
   </div>
+
+  {#if trail.photos?.length}
+    <div class="photos" aria-label="Trail photos">
+      {#each trail.photos as photo, i (photo)}
+        <figure class="photo-card">
+          <img src={photo} alt="{trail.name} photo {i + 1}" loading="lazy" />
+        </figure>
+      {/each}
+    </div>
+  {/if}
 
   <div class="chips">{#each trail.tags as tag (tag)}<Chip>#{tag}</Chip>{/each}</div>
 
@@ -75,6 +86,24 @@
   dd { margin: 6px 0 0; font-family: var(--font-display); font-size: 28px; font-weight: 800; font-variation-settings: 'wdth' 60, 'wght' 800; font-variant-numeric: tabular-nums; }
   .log { max-width: 66ch; display: flex; flex-direction: column; gap: 16px; font-size: 17px; line-height: 1.75; color: var(--on-surface-v); }
   .log .lead { font-size: 20px; line-height: 1.6; color: var(--on-surface); }
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+  .photo-card {
+    margin: 0;
+    border-radius: var(--r-xl);
+    overflow: hidden;
+    background: var(--sc-low);
+    aspect-ratio: 4 / 3;
+  }
+  .photo-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .pager :global(.pg) { padding: 20px 24px; gap: 6px; }

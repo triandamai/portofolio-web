@@ -1,5 +1,7 @@
-import { trails, regions } from '$lib/content/outdoors';
+import { listTrails } from '$lib/server/portfolio';
 
-export function load() {
+export async function load() {
+  const trails = await listTrails();
+  const regions = [...new Set(trails.map((t) => t.region))];
   return { trails, regions };
 }

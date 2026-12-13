@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { Button, Card, Chip, Icon, Prose, Shape } from '$lib/v2';
+  import { Button, Card, Chip, Icon, Prose, SeoHead, Shape } from '$lib/v2';
   import { projectHost } from '$lib/v2/content';
 
   let { data } = $props();
   const p = $derived(data.project);
 </script>
 
-<svelte:head>
-  <title>{p.title} · Trian Damai</title>
-  <meta name="description" content={p.description} />
-</svelte:head>
+<SeoHead
+  title="{p.title} · Trian Damai"
+  description={p.description}
+  image={p.thumbnailType === 'image' && p.thumbnailUrl && !p.thumbnailUrl.startsWith('data:') ? p.thumbnailUrl : data.settings.seoOgImage}
+/>
 
 <article>
   <header class="head">

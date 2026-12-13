@@ -29,6 +29,42 @@ const projectMarkdownModules = import.meta.glob<string>('$lib/content/projects/*
   import: 'default'
 });
 
+const blogMarkdownModules = import.meta.glob<string>('$lib/content/posts/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default'
+});
+
+export interface SeedBlogPost {
+  slug: string;
+  title: string;
+  date: string;
+  tags: string[];
+  excerpt: string;
+  content: string;
+  published: boolean;
+}
+
+export function getDefaultBlogPosts(): SeedBlogPost[] {
+  return Object.entries(blogMarkdownModules)
+    .map(([path, raw]) => {
+      const match = path.match(/\/([^/]+)\.md$/);
+      const slug = match ? match[1] : '';
+      if (!slug || !isValidSlug(slug)) return null;
+      const { meta, body } = parseFrontmatter(raw);
+      return {
+        slug,
+        title: typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : slug,
+        date: typeof meta.date === 'string' && meta.date.trim() ? meta.date.trim() : new Date().toISOString().slice(0, 10),
+        tags: Array.isArray(meta.tags) ? meta.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [],
+        excerpt: typeof meta.excerpt === 'string' ? meta.excerpt.trim() : '',
+        content: body.trim(),
+        published: typeof meta.published === 'boolean' ? meta.published : true
+      };
+    })
+    .filter((x): x is SeedBlogPost => x !== null);
+}
+
 function getDefaultProjectBody(slug: string): string {
   const entry = Object.entries(projectMarkdownModules).find(([path]) => path.endsWith(`/${slug}.md`));
   if (!entry) return '';
@@ -433,6 +469,16 @@ export async function getProject(slug: string): Promise<ManagedProject | null> {
   return all.find((p) => p.slug === slug) ?? null;
 }
 
+export async function setProjectFeatured(slug: string, featured: boolean): Promise<ManagedProject | null> {
+  const existing = await getProject(slug);
+  if (!existing) return null;
+  return saveProject({
+    ...existing,
+    originalSlug: existing.slug,
+    featured
+  });
+}
+
 export interface SaveProjectInput {
   slug: string;
   originalSlug?: string;
@@ -738,6 +784,12 @@ export async function listExperiences(): Promise<ManagedExperience[]> {
   return local.map(rowToExperience).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+export async function getExperience(id: string): Promise<ManagedExperience | null> {
+  if (!isValidSlug(id)) return null;
+  const all = await listExperiences();
+  return all.find((e) => e.id === id) ?? null;
+}
+
 export interface SaveExperienceInput {
   id?: string;
   originalId?: string;
@@ -824,4 +876,173 @@ export async function deleteExperience(id: string): Promise<boolean> {
   if (next.length === existing.length) return false;
   writeLocalJson('experiences.json', next);
   return true;
+}
+
+// ============================================================================
+// 5. Idempotent Portfolio Seeder (existing hardcoded data → Supabase or local)
+// ============================================================================
+
+export interface SeedSummary {
+  backend: 'supabase' | 'local';
+  settings: number;
+  projects: number;
+  trails: number;
+  experiences: number;
+  blogPosts: number;
+}
+
+export async function seedPortfolioData(options: { overwrite?: boolean } = {}): Promise<SeedSummary> {
+  const overwrite = Boolean(options.overwrite);
+  const settings = getDefaultSiteSettings();
+  const projects = getDefaultProjects();
+  const trails = getDefaultTrails();
+  const experiences = getDefaultExperiences();
+  const blogPosts = getDefaultBlogPosts();
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const upsertOpts = (onConflict: string) => ({ onConflict, ignoreDuplicates: !overwrite });
+
+    const { error: settingsErr } = await supabase.from('site_settings').upsert(
+      {
+        id: 'default',
+        default_theme: settings.defaultTheme,
+        default_scheme: settings.defaultScheme,
+        contact_email: settings.contactEmail,
+        github_url: settings.githubUrl,
+        linkedin_url: settings.linkedinUrl,
+        languages: settings.languages,
+        skill_groups: settings.skillGroups,
+        seo_title: settings.seoTitle,
+        seo_description: settings.seoDescription,
+        seo_og_image: settings.seoOgImage,
+        ai_system_prompt: settings.aiSystemPrompt
+      },
+      upsertOpts('id')
+    );
+    if (settingsErr) {
+      if (isMissingTableError(settingsErr)) {
+        throw new Error('Tables are not created yet. Run supabase/schema.sql in Supabase SQL Editor first.');
+      }
+      throw new Error(`Failed to seed site_settings: ${settingsErr.message}`);
+    }
+
+    const { error: projectsErr } = await supabase.from('projects').upsert(
+      projects.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        description: p.description,
+        content: p.content,
+        tech: p.tech,
+        repo: p.repo,
+        demo: p.demo,
+        year: p.year,
+        featured: p.featured,
+        thumbnail_type: p.thumbnailType,
+        thumbnail_url: p.thumbnailUrl,
+        sort_order: p.sortOrder
+      })),
+      upsertOpts('slug')
+    );
+    if (projectsErr) throw new Error(`Failed to seed projects: ${projectsErr.message}`);
+
+    const { error: trailsErr } = await supabase.from('trails').upsert(
+      trails.map((t) => ({
+        id: t.id,
+        name: t.name,
+        location: t.location,
+        region: t.region,
+        elevation: t.elevation ?? '',
+        distance: t.distance ?? '',
+        date: t.date,
+        description: t.description,
+        tags: t.tags,
+        photos: t.photos,
+        sort_order: t.sortOrder
+      })),
+      upsertOpts('id')
+    );
+    if (trailsErr) throw new Error(`Failed to seed trails: ${trailsErr.message}`);
+
+    const { error: expErr } = await supabase.from('experiences').upsert(
+      experiences.map((e) => ({
+        id: e.id,
+        company: e.company,
+        role: e.role,
+        period: e.period,
+        location: e.location,
+        highlights: e.highlights,
+        sort_order: e.sortOrder
+      })),
+      upsertOpts('id')
+    );
+    if (expErr) throw new Error(`Failed to seed experiences: ${expErr.message}`);
+
+    if (blogPosts.length > 0) {
+      const { error: blogErr } = await supabase.from('blog_posts').upsert(
+        blogPosts.map((b) => ({
+          slug: b.slug,
+          title: b.title,
+          date: b.date,
+          tags: b.tags,
+          excerpt: b.excerpt,
+          content: b.content,
+          published: b.published
+        })),
+        upsertOpts('slug')
+      );
+      if (blogErr) throw new Error(`Failed to seed blog_posts: ${blogErr.message}`);
+    }
+
+    return {
+      backend: 'supabase',
+      settings: 1,
+      projects: projects.length,
+      trails: trails.length,
+      experiences: experiences.length,
+      blogPosts: blogPosts.length
+    };
+  }
+
+  // Local JSON fallback
+  const existingSettings = readLocalJson<Record<string, unknown>>('settings.json');
+  if (overwrite || !existingSettings) {
+    writeLocalJson('settings.json', settings);
+  }
+
+  const existingProjects = readLocalJson<Record<string, unknown>[]>('projects.json');
+  if (overwrite || !existingProjects) {
+    writeLocalJson('projects.json', projects);
+  } else {
+    const existingSlugs = new Set(existingProjects.map((p) => String(p.slug ?? '')));
+    const merged = [...existingProjects, ...projects.filter((p) => !existingSlugs.has(p.slug))];
+    writeLocalJson('projects.json', merged);
+  }
+
+  const existingTrails = readLocalJson<Record<string, unknown>[]>('trails.json');
+  if (overwrite || !existingTrails) {
+    writeLocalJson('trails.json', trails);
+  } else {
+    const existingIds = new Set(existingTrails.map((t) => String(t.id ?? '')));
+    const merged = [...existingTrails, ...trails.filter((t) => !existingIds.has(t.id))];
+    writeLocalJson('trails.json', merged);
+  }
+
+  const existingExps = readLocalJson<Record<string, unknown>[]>('experiences.json');
+  if (overwrite || !existingExps) {
+    writeLocalJson('experiences.json', experiences);
+  } else {
+    const existingIds = new Set(existingExps.map((e) => String(e.id ?? '')));
+    const merged = [...existingExps, ...experiences.filter((e) => !existingIds.has(e.id))];
+    writeLocalJson('experiences.json', merged);
+  }
+
+  return {
+    backend: 'local',
+    settings: 1,
+    projects: projects.length,
+    trails: trails.length,
+    experiences: experiences.length,
+    blogPosts: blogPosts.length
+  };
 }

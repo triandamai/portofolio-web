@@ -1,73 +1,46 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { Button, Icon, snackbar } from '$lib/v2';
-  import type { ManagedTrail } from '$lib/content/portfolio-types';
 
   let { data, form } = $props();
 
-  let editing = $state(false);
-  let originalId = $state('');
-  let id = $state('');
-  let name = $state('');
-  let location = $state('');
-  let region = $state('Java');
-  let elevation = $state('');
-  let distance = $state('');
-  let date = $state(String(new Date().getFullYear()));
-  let description = $state('');
-  let tagsText = $state('');
-  let photosText = $state('');
-  let sortOrder = $state(0);
-  let saving = $state(false);
+  let regionFilter = $state('all');
+  let query = $state('');
+  let pendingDelete = $state<{ id: string; name: string } | null>(null);
+  let deleteDialog = $state<HTMLDialogElement | null>(null);
+  let deleting = $state(false);
+
+  const regions = $derived([...new Set(data.trails.map((t) => t.region))]);
+
+  const filtered = $derived(
+    data.trails.filter((t) => {
+      if (regionFilter !== 'all' && t.region !== regionFilter) return false;
+      if (!query.trim()) return true;
+      const q = query.trim().toLowerCase();
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.location.toLowerCase().includes(q) ||
+        t.tags.some((tag) => tag.toLowerCase().includes(q))
+      );
+    })
+  );
 
   $effect(() => {
-    if (form?.saved) {
-      snackbar.show(`Saved "${form.saved}"`);
-      editing = false;
-    }
-    if (form?.deleted) snackbar.show(`Deleted trail "${form.deleted}"`);
+    if (data.deleted || form?.deletedId) snackbar.show('Trail deleted');
     if (form?.error) snackbar.show(form.error);
   });
 
-  function startNew() {
-    originalId = '';
-    id = '';
-    name = '';
-    location = '';
-    region = 'Java';
-    elevation = '';
-    distance = '';
-    date = String(new Date().getFullYear());
-    description = '';
-    tagsText = '';
-    photosText = '';
-    sortOrder = data.trails.length;
-    editing = true;
+  function tagTone(tag: string): number {
+    let h = 0;
+    for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0;
+    return Math.abs(h) % 6;
   }
 
-  function startEdit(t: ManagedTrail) {
-    originalId = t.id;
-    id = t.id;
-    name = t.name;
-    location = t.location;
-    region = t.region;
-    elevation = t.elevation ?? '';
-    distance = t.distance ?? '';
-    date = t.date;
-    description = t.description;
-    tagsText = t.tags.join(', ');
-    photosText = t.photos.join('\n');
-    sortOrder = t.sortOrder;
-    editing = true;
-  }
-
-  function autoId() {
-    if (originalId) return;
-    id = name
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+  function confirmDelete(trail: { id: string; name: string }) {
+    pendingDelete = trail;
+    if (!deleteDialog) return;
+    deleteDialog.returnValue = '';
+    deleteDialog.showModal();
   }
 </script>
 
@@ -75,193 +48,238 @@
   <title>Outdoors · Workspace · Trian Damai</title>
 </svelte:head>
 
-<section class="mgr-page">
-  <header class="mgr-header">
-    <div class="title-row">
-      <span class="page-icon"><Icon name="landscape" size={28} /></span>
-      <div>
-        <h1>Outdoors Log</h1>
-        <p class="desc">Manage hikes, volcano summits, trail stories, and photos shown in <code>/outdoors</code> and the knowledge base.</p>
-      </div>
+<section class="notion-db">
+  <header class="db-header">
+    <div class="db-title-row">
+      <span class="page-icon" aria-hidden="true"><Icon name="landscape" size={28} /></span>
+      <h1>Outdoors</h1>
     </div>
-    <Button variant="filled" size="sm" icon="add" onclick={startNew}>New trail</Button>
+    <p class="db-desc">Mountain summits, treks, trail logs, and photos. Every entry syncs to <code>/outdoors</code> and the knowledge base.</p>
   </header>
 
-  {#if editing}
-    <form
-      method="POST"
-      action="?/save"
-      class="editor-card"
-      use:enhance={() => {
-        saving = true;
-        return async ({ update }) => {
-          saving = false;
-          await update({ reset: false });
-        };
-      }}
-    >
-      <div class="editor-head">
-        <h2>{originalId ? `Edit "${name}"` : 'New trail'}</h2>
-        <Button type="button" variant="outlined" size="sm" icon="close" onclick={() => (editing = false)}>Cancel</Button>
-      </div>
+  <div class="db-bar">
+    <div class="view-tabs" role="tablist" aria-label="Database view">
+      <span class="view-tab active">
+        <Icon name="table_rows" size={16} />
+        <span>All trails</span>
+        <span class="tab-count">{data.trails.length}</span>
+      </span>
+    </div>
 
-      <input type="hidden" name="originalId" value={originalId} />
-
-      <div class="form-grid">
-        <label class="field">
-          <span>Mountain / Trail name</span>
-          <input type="text" name="name" bind:value={name} oninput={autoId} required placeholder="Gunung Slamet" />
-        </label>
-        <label class="field">
-          <span>ID / Slug (/outdoors/...)</span>
-          <input type="text" name="id" bind:value={id} required placeholder="gunung-slamet" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
-        </label>
-        <label class="field">
-          <span>Location</span>
-          <input type="text" name="location" bind:value={location} required placeholder="Purbalingga, Jawa Tengah" />
-        </label>
-        <label class="field">
-          <span>Region</span>
-          <input type="text" name="region" bind:value={region} required placeholder="Java" />
-        </label>
-        <label class="field">
-          <span>Elevation (optional)</span>
-          <input type="text" name="elevation" bind:value={elevation} placeholder="3,428 m" />
-        </label>
-        <label class="field">
-          <span>Distance (optional)</span>
-          <input type="text" name="distance" bind:value={distance} placeholder="~28 km" />
-        </label>
-        <label class="field">
-          <span>Year / Date</span>
-          <input type="text" name="date" bind:value={date} required placeholder="2025" />
-        </label>
-        <label class="field">
-          <span>Sort order</span>
-          <input type="number" name="sortOrder" bind:value={sortOrder} min="0" />
-        </label>
-        <label class="field full">
-          <span>Story / Trail log</span>
-          <textarea name="description" rows="6" bind:value={description} required placeholder="Write about the trip…"></textarea>
-        </label>
-        <label class="field full">
-          <span>Tags (comma separated)</span>
-          <input type="text" name="tags" bind:value={tagsText} placeholder="volcano, summit, overnight, Java" />
-        </label>
-        <label class="field full">
-          <span>Photo URLs (one URL per line, optional)</span>
-          <textarea name="photos" rows="3" bind:value={photosText} placeholder="https://...&#10;/photos/slamet.webp"></textarea>
-        </label>
-      </div>
-
-      <div class="editor-foot">
-        <Button type="button" variant="outlined" size="sm" onclick={() => (editing = false)}>Cancel</Button>
-        <Button type="submit" variant="filled" size="md" icon="save" disabled={saving}>
-          {saving ? 'Saving…' : 'Save trail'}
-        </Button>
-      </div>
-    </form>
-  {/if}
-
-  <div class="list-grid">
-    {#each data.trails as trail (trail.id)}
-      <article class="item-card">
-        <div class="card-top">
-          <div>
-            <h3>{trail.name}</h3>
-            <p class="sub">{trail.location} · {trail.region}</p>
-          </div>
-          <span class="pill">{trail.date}</span>
+    <div class="db-controls">
+      {#if regions.length > 1}
+        <div class="filter-pills">
+          <button type="button" class="f-pill" class:active={regionFilter === 'all'} onclick={() => (regionFilter = 'all')}>All</button>
+          {#each regions as r (r)}
+            <button type="button" class="f-pill" class:active={regionFilter === r} onclick={() => (regionFilter = r)}>{r}</button>
+          {/each}
         </div>
+      {/if}
 
-        <div class="specs">
-          {#if trail.elevation}<span><Icon name="landscape" size={15} />{trail.elevation}</span>{/if}
-          {#if trail.distance}<span><Icon name="route" size={15} />{trail.distance}</span>{/if}
-          <span>#{trail.sortOrder}</span>
-        </div>
+      <search class="inline-search">
+        <label class="visually-hidden" for="trail-search">Search trails</label>
+        <Icon name="search" size={16} />
+        <input id="trail-search" type="search" placeholder="Search…" bind:value={query} autocorrect="off" spellcheck="false" />
+      </search>
 
-        <p class="card-desc">{trail.description}</p>
+      <a class="new-btn" href="/admin/outdoors/new">
+        <Icon name="add" size={17} />
+        <span>New</span>
+      </a>
+    </div>
+  </div>
 
-        {#if trail.tags.length}
-          <div class="tags">
-            {#each trail.tags.slice(0, 5) as tag (tag)}<span class="tag">#{tag}</span>{/each}
-          </div>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div tabindex="0" role="region" aria-label="Outdoors database" class="table-wrap">
+    <table class="nt-table">
+      <thead>
+        <tr>
+          <th class="col-name"><span class="th-in"><Icon name="notes" size={15} />Trail</span></th>
+          <th class="col-loc"><span class="th-in"><Icon name="location_on" size={15} />Location</span></th>
+          <th class="col-elev"><span class="th-in"><Icon name="landscape" size={15} />Summit</span></th>
+          <th class="col-tags"><span class="th-in"><Icon name="sell" size={15} />Tags</span></th>
+          <th class="col-date num"><span class="th-in right"><Icon name="calendar_today" size={15} />Date</span></th>
+          <th class="col-act"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {#if filtered.length === 0}
+          <tr class="empty-row">
+            <td colspan="6">
+              <div class="empty-inline">
+                <span>No trails match.</span>
+                <a href="/admin/outdoors/new">Log your first trail →</a>
+              </div>
+            </td>
+          </tr>
+        {:else}
+          {#each filtered as trail (trail.id)}
+            <tr class="nt-row">
+              <th scope="row" class="cell-name">
+                <div class="name-flex">
+                  <a class="page-link" href="/admin/outdoors/{trail.id}">
+                    <span class="doc-ico" aria-hidden="true"><Icon name="landscape" size={17} /></span>
+                    <span class="page-title">{trail.name}</span>
+                  </a>
+                  <a class="open-pill" href="/admin/outdoors/{trail.id}" aria-label="Open {trail.name}">
+                    <Icon name="open_in_full" size={13} />
+                    <span>OPEN</span>
+                  </a>
+                </div>
+                <div class="slug-sub">/outdoors/{trail.id}</div>
+              </th>
+
+              <td class="cell-loc">{trail.location}</td>
+              <td class="cell-elev mono">{trail.elevation || '—'}</td>
+
+              <td class="cell-tags">
+                <div class="tag-list">
+                  {#each trail.tags.slice(0, 3) as tag (tag)}
+                    <span class="nt-tag tone-{tagTone(tag)}">{tag}</span>
+                  {/each}
+                  {#if trail.tags.length > 3}<span class="mono">+{trail.tags.length - 3}</span>{/if}
+                </div>
+              </td>
+
+              <td class="cell-date num mono">{trail.date}</td>
+
+              <td class="cell-act">
+                <div class="row-actions">
+                  <a class="icon-act" href="/outdoors/{trail.id}" target="_blank" rel="noopener noreferrer" aria-label="Preview {trail.name}">
+                    <Icon name="open_in_new" size={16} />
+                  </a>
+                  <button type="button" class="icon-act danger" aria-label="Delete {trail.name}" onclick={() => confirmDelete({ id: trail.id, name: trail.name })}>
+                    <Icon name="delete" size={16} />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {/each}
         {/if}
+      </tbody>
+    </table>
 
-        <div class="card-actions">
-          <Button type="button" variant="tonal" size="sm" icon="edit" onclick={() => startEdit(trail)}>Edit</Button>
-          <a class="ext-link" href="/outdoors/{trail.id}" target="_blank" rel="noopener noreferrer" aria-label="View live">
-            <Icon name="open_in_new" size={16} />
-          </a>
-          <form method="POST" action="?/delete" use:enhance class="del-form">
-            <input type="hidden" name="id" value={trail.id} />
-            <button
-              type="submit"
-              class="icon-act danger"
-              aria-label="Delete {trail.name}"
-              onclick={(e) => {
-                if (!confirm(`Delete trail "${trail.name}"?`)) e.preventDefault();
-              }}
-            >
-              <Icon name="delete" size={17} />
-            </button>
-          </form>
-        </div>
-      </article>
-    {/each}
+    <a class="new-row-btn" href="/admin/outdoors/new">
+      <Icon name="add" size={16} />
+      <span>New trail</span>
+    </a>
   </div>
 </section>
 
+<dialog bind:this={deleteDialog} aria-labelledby="del-trail-title">
+  <div class="dialog-body">
+    <h1 id="del-trail-title">Delete this trail?</h1>
+    <p><strong>{pendingDelete?.name}</strong> (<code>/outdoors/{pendingDelete?.id}</code>) will be permanently removed.</p>
+    <div class="dialog-actions">
+      <form method="dialog"><Button type="submit" variant="outlined" size="sm" value="cancel" autofocus>Cancel</Button></form>
+      <form
+        method="POST"
+        action="?/delete"
+        use:enhance={() => {
+          deleting = true;
+          return async ({ update }) => {
+            deleting = false;
+            deleteDialog?.close('confirm');
+            await update();
+          };
+        }}
+      >
+        <input type="hidden" name="id" value={pendingDelete?.id ?? ''} />
+        <Button type="submit" variant="filled" size="sm" icon="delete" disabled={deleting}>{deleting ? 'Deleting…' : 'Delete'}</Button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
 <style>
-  .mgr-page {
+  .notion-db {
     --nt-border: color-mix(in srgb, var(--on-surface) 11%, transparent);
+    --nt-hover: color-mix(in srgb, var(--on-surface) 4.5%, transparent);
     --nt-subtle: color-mix(in srgb, var(--on-surface) 58%, transparent);
-    display: flex; flex-direction: column; gap: 22px; max-width: 1120px; width: 100%;
+    display: flex; flex-direction: column; gap: 16px; max-width: 1120px; width: 100%;
   }
-  .mgr-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .title-row { display: flex; align-items: flex-start; gap: 14px; }
-  .page-icon { width: 44px; height: 44px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--sc); flex-shrink: 0; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 750; letter-spacing: -.025em; line-height: 1.15; }
-  .desc { font-size: 14px; color: var(--nt-subtle); margin-top: 4px; }
+  .db-header { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+  .db-title-row { display: flex; align-items: center; gap: 12px; }
+  .page-icon { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--sc); }
+  h1 { font-family: var(--font-body); font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 750; letter-spacing: -.025em; line-height: 1.15; }
+  .db-desc { font-size: 14px; color: var(--nt-subtle); }
 
-  .editor-card {
-    background: var(--sc-low); border: 1px solid var(--nt-border); border-radius: var(--r-xl);
-    padding: 22px 24px; display: flex; flex-direction: column; gap: 18px;
-  }
-  .editor-head, .editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .editor-head h2 { font-size: 18px; font-weight: 700; }
-  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .field.full { grid-column: 1 / -1; }
-  .field span { font: 600 12px/1.2 var(--font-mono); color: var(--nt-subtle); }
-  input[type='text'], input[type='number'], textarea {
-    width: 100%; padding: 10px 12px; border-radius: var(--r-sm);
-    border: 1px solid var(--nt-border); background: var(--surface);
-    color: var(--on-surface); font: 400 14px/1.45 var(--font-body);
-  }
+  .db-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--nt-border); }
+  .view-tabs { display: flex; align-items: center; gap: 2px; }
+  .view-tab.active { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; color: var(--on-surface); font: 600 13.5px/1 var(--font-body); position: relative; }
+  .view-tab.active::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; background: var(--on-surface); border-radius: 2px; }
+  .tab-count { font: 500 11.5px/1 var(--font-mono); color: var(--nt-subtle); padding: 2px 5px; border-radius: var(--r-xs); background: var(--nt-hover); }
 
-  .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
-  .item-card {
-    background: var(--sc-low); border: 1px solid var(--nt-border); border-radius: var(--r-xl);
-    padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
-  }
-  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .card-top h3 { font-size: 17px; font-weight: 700; }
-  .sub { font-size: 13px; color: var(--nt-subtle); margin-top: 2px; }
-  .pill { font: 600 11.5px/1 var(--font-mono); padding: 5px 9px; border-radius: var(--r-full); background: var(--secondary-c); color: var(--on-secondary-c); }
-  .specs { display: flex; flex-wrap: wrap; gap: 12px; font: 500 12.5px/1 var(--font-mono); color: var(--nt-subtle); }
-  .specs span { display: inline-flex; align-items: center; gap: 4px; }
-  .card-desc { font-size: 13.5px; color: var(--nt-subtle); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
-  .tag { font: 500 11.5px/1 var(--font-mono); padding: 4px 8px; border-radius: var(--r-full); background: var(--sc-highest); }
-  .card-actions { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
-  .del-form { margin-left: auto; }
-  .ext-link, .icon-act {
-    width: 34px; height: 34px; border-radius: 8px; border: 0; background: transparent;
-    color: var(--nt-subtle); display: grid; place-items: center; cursor: pointer; text-decoration: none;
-  }
-  .ext-link:hover, .icon-act:hover { background: var(--sc); color: var(--on-surface); }
+  .db-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 6px; }
+  .filter-pills { display: flex; align-items: center; gap: 2px; }
+  .f-pill { height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--nt-subtle); font: 500 12.5px/1 var(--font-body); cursor: pointer; }
+  .f-pill:hover, .f-pill.active { background: var(--nt-hover); color: var(--on-surface); }
+  .inline-search { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 6px; background: var(--nt-hover); color: var(--nt-subtle); width: 170px; transition: width .2s, box-shadow .15s; }
+  .inline-search:focus-within { width: 220px; box-shadow: inset 0 0 0 1.5px var(--primary); background: var(--surface); color: var(--on-surface); }
+  .inline-search input { width: 100%; border: 0; background: transparent; color: var(--on-surface); font: 400 13px/1 var(--font-body); outline: none; }
+  .new-btn { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px 0 9px; border-radius: 6px; background: var(--primary); color: var(--on-primary); font: 600 13px/1 var(--font-body); text-decoration: none; }
+
+  .table-wrap { overflow-x: auto; max-inline-size: 100%; container-type: inline-size; }
+  .nt-table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: var(--on-surface); }
+  .nt-table thead th { font: 500 12.5px/1 var(--font-body); color: var(--nt-subtle); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--nt-border); white-space: nowrap; }
+  .th-in { display: inline-flex; align-items: center; gap: 5px; }
+  .th-in.right { justify-content: flex-end; width: 100%; }
+  .nt-row { border-bottom: 1px solid var(--nt-border); transition: background-color .12s; }
+  .nt-row:hover { background: var(--nt-hover); }
+  .nt-table td, .nt-table tbody th { padding: 8px 10px; vertical-align: middle; }
+  .nt-table tbody th { font-weight: 500; text-align: left; }
+  .col-name { min-width: 220px; }
+  .col-elev { width: 106px; }
+  .col-date { width: 84px; }
+  .col-act { width: 76px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); font-size: 12.5px; color: var(--nt-subtle); }
+
+  .name-flex { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .page-link { display: inline-flex; align-items: center; gap: 7px; color: var(--on-surface); text-decoration: none; font-weight: 550; min-width: 0; }
+  .doc-ico { color: var(--nt-subtle); display: inline-flex; flex-shrink: 0; }
+  .page-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--on-surface) 22%, transparent); padding-bottom: 1px; }
+  .slug-sub { font: 400 11.5px/1.3 var(--font-mono); color: var(--nt-subtle); padding-left: 24px; margin-top: 2px; }
+  .open-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--nt-border); background: var(--surface); color: var(--nt-subtle); font: 600 10.5px/1 var(--font-mono); letter-spacing: .04em; text-decoration: none; flex-shrink: 0; opacity: 0; transition: opacity .12s; }
+  .nt-row:hover .open-pill, .open-pill:focus-visible { opacity: 1; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .nt-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 4px; font: 500 12px/1 var(--font-body); white-space: nowrap; }
+  .tone-0 { background: color-mix(in srgb, #2e7de9 16%, transparent); color: color-mix(in srgb, #2e7de9 85%, var(--on-surface)); }
+  .tone-1 { background: color-mix(in srgb, #9854f1 16%, transparent); color: color-mix(in srgb, #9854f1 85%, var(--on-surface)); }
+  .tone-2 { background: color-mix(in srgb, #1f8a5b 16%, transparent); color: color-mix(in srgb, #1f8a5b 85%, var(--on-surface)); }
+  .tone-3 { background: color-mix(in srgb, #d97706 18%, transparent); color: color-mix(in srgb, #d97706 85%, var(--on-surface)); }
+  .tone-4 { background: color-mix(in srgb, #e11d48 15%, transparent); color: color-mix(in srgb, #e11d48 85%, var(--on-surface)); }
+  .tone-5 { background: color-mix(in srgb, #0891b2 16%, transparent); color: color-mix(in srgb, #0891b2 85%, var(--on-surface)); }
+
+  .row-actions { display: inline-flex; align-items: center; gap: 2px; opacity: .45; transition: opacity .12s; }
+  .nt-row:hover .row-actions, .row-actions:focus-within { opacity: 1; }
+  .icon-act { width: 28px; height: 28px; border-radius: 6px; border: 0; background: transparent; color: var(--nt-subtle); display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+  .icon-act:hover { background: var(--nt-hover); color: var(--on-surface); }
   .icon-act.danger:hover { background: color-mix(in srgb, #e11d48 14%, transparent); color: #e11d48; }
 
-  @media (max-width: 720px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+  .empty-row td { padding: 32px 12px; text-align: center; }
+  .empty-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--nt-subtle); font-size: 14px; }
+  .empty-inline a { color: var(--primary); font-weight: 500; text-decoration: none; }
+  .new-row-btn { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-bottom: 1px solid var(--nt-border); color: var(--nt-subtle); font: 500 13.5px/1 var(--font-body); text-decoration: none; }
+  .new-row-btn:hover { background: var(--nt-hover); color: var(--on-surface); }
+  .visually-hidden { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap; }
+
+  @container (width < 640px) {
+    .nt-table, .nt-table thead, .nt-table tbody, .nt-table tr, .nt-table th, .nt-table td { display: block; }
+    .nt-table thead { display: none; }
+    .nt-row { padding: 12px; margin-bottom: 8px; border: 1px solid var(--nt-border); border-radius: 8px; }
+    .nt-table tbody th, .nt-table td { padding: 4px 0; text-align: left; }
+    .open-pill, .row-actions { opacity: 1; }
+    .col-name, .col-loc, .col-elev, .col-date, .col-act { width: auto; min-width: 0; }
+    .num { text-align: left; }
+  }
+
+  dialog { margin: auto; padding: 0; border: 1px solid var(--nt-border); border-radius: 12px; background: var(--surface); color: var(--on-surface); max-width: min(420px, calc(100vw - 32px)); width: 100%; box-shadow: 0 20px 44px color-mix(in srgb, var(--shadow) 32%, transparent); }
+  dialog::backdrop { background: color-mix(in srgb, #000 50%, transparent); backdrop-filter: blur(3px); }
+  .dialog-body { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .dialog-body h1 { font-size: 18px; font-weight: 700; }
+  .dialog-body p { color: var(--on-surface-v); font-size: 14px; line-height: 1.5; }
+  .dialog-body code { font-family: var(--font-mono); font-size: 12.5px; background: var(--sc-high); padding: 2px 6px; border-radius: 4px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 </style>

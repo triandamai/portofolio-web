@@ -19,6 +19,7 @@
   let languages = $state<LanguageItem[]>([]);
   let skillGroups = $state<SkillGroup[]>([]);
   let saving = $state(false);
+  let seeding = $state(false);
   let initialized = $state(false);
 
   $effect(() => {
@@ -44,6 +45,12 @@
 
   $effect(() => {
     if (form?.saved) snackbar.show('Site settings saved & synced to live site + knowledge base');
+    if (form?.seeded) {
+      const s = form.seeded;
+      snackbar.show(
+        `Seeded (${s.backend}): ${s.projects} projects, ${s.trails} trails, ${s.experiences} roles, ${s.blogPosts} posts`
+      );
+    }
     if (form?.error) snackbar.show(form.error);
   });
 
@@ -314,6 +321,34 @@
       </Button>
     </div>
   </form>
+
+  <!-- Data Seeder Panel -->
+  <section class="panel seed-panel">
+    <div class="panel-head split">
+      <div>
+        <h2><Icon name="database" size={20} />Seed Existing Portfolio Data</h2>
+        <p>Populate <code>site_settings</code>, <code>projects</code>, <code>trails</code>, <code>experiences</code>, and <code>blog_posts</code> from your repo's hardcoded content files. Safe &amp; idempotent — existing records are preserved unless you reset.</p>
+      </div>
+      <div class="seed-actions">
+        <form
+          method="POST"
+          action="?/seed"
+          use:enhance={() => {
+            seeding = true;
+            return async ({ update }) => {
+              seeding = false;
+              await update({ reset: false });
+            };
+          }}
+        >
+          <input type="hidden" name="overwrite" value="false" />
+          <Button type="submit" variant="tonal" size="sm" icon="publish" disabled={seeding}>
+            {seeding ? 'Seeding…' : 'Seed missing defaults'}
+          </Button>
+        </form>
+      </div>
+    </div>
+  </section>
 </section>
 
 <style>

@@ -79,6 +79,9 @@
             <span><b>trian</b>.space</span>
           </a>
           <span class="badge">admin</span>
+          <span class="storage-badge" class:supabase={data.storageBackend === 'supabase'} title="Active storage backend">
+            <span class="s-dot"></span>{data.storageBackend}
+          </span>
         </div>
 
         <div class="tools">
@@ -146,6 +149,18 @@
     padding: 5px 10px; border-radius: var(--r-full);
     background: var(--primary-c); color: var(--on-primary-c);
   }
+  .storage-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font: 600 11px/1 var(--font-mono); letter-spacing: .04em; text-transform: lowercase;
+    padding: 5px 9px; border-radius: var(--r-full);
+    background: var(--sc); color: var(--on-surface-v);
+  }
+  .storage-badge.supabase {
+    background: color-mix(in srgb, #1f8a5b 16%, transparent);
+    color: color-mix(in srgb, #1f8a5b 85%, var(--on-surface));
+  }
+  .s-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--outline); }
+  .storage-badge.supabase .s-dot { background: #22a06b; }
   .tools { display: flex; align-items: center; gap: 8px; }
   .picker-compact { display: none; }
   .bar-wrap { display: none; }

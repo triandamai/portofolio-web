@@ -9,8 +9,10 @@ export const load: PageServerLoad = async ({ url }) => {
   const rawRange = url.searchParams.get('range') as AnalyticsRange | null;
   const range: AnalyticsRange = rawRange && VALID_RANGES.has(rawRange) ? rawRange : '30d';
 
-  const summary = getAnalyticsSummary(range);
-  const posts = listPosts({ includeDrafts: true });
+  const [summary, posts] = await Promise.all([
+    getAnalyticsSummary(range),
+    listPosts({ includeDrafts: true })
+  ]);
   const postsBySlug = new Map(posts.map((p) => [p.slug, p]));
 
   const topPosts = summary.topPosts.map((tp) => {
@@ -38,7 +40,7 @@ export const load: PageServerLoad = async ({ url }) => {
 export const actions: Actions = {
   clear: async ({ locals }) => {
     if (!locals.isAdmin) return fail(401, { error: 'Unauthorized' });
-    clearAnalytics();
+    await clearAnalytics();
     return { cleared: true };
   }
 };

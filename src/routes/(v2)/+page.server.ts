@@ -3,8 +3,9 @@ import { skillGroups } from '$lib/content/skills';
 import { listPosts } from '$lib/server/blog';
 import experience from '$lib/content/experience.json';
 
-export function load() {
+export async function load() {
   const bySlug = (slug: string) => PROJECTS.find((p) => p.slug === slug)!;
+  const posts = await listPosts();
   return {
     featured: {
       big: bySlug('cekmotor'),
@@ -15,6 +16,6 @@ export function load() {
     projectCount: PROJECTS.length,
     experience,
     skillGroups,
-    posts: listPosts().slice(0, 3)
+    posts: posts.slice(0, 3)
   };
 }

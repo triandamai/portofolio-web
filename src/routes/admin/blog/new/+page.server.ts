@@ -24,7 +24,7 @@ export const actions: Actions = {
     const tags = tagsRaw.split(',').map((t) => t.trim()).filter(Boolean);
 
     try {
-      const saved = savePost({ title, slug, date, tags, excerpt, published, content });
+      const saved = await savePost({ title, slug, date, tags, excerpt, published, content });
       redirect(303, `/admin/blog/${saved.slug}?saved=1`);
     } catch (err) {
       if (err && typeof err === 'object' && 'status' in err && 'location' in err) throw err;

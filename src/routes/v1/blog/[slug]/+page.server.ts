@@ -3,7 +3,7 @@ import { getPost } from '$lib/server/blog';
 import { processCodeBlocks } from '$lib/utils/highlight';
 
 export async function load({ params }: { params: { slug: string } }) {
-  const post = getPost(params.slug);
+  const post = await getPost(params.slug);
   if (!post) throw error(404, `Post "${params.slug}" not found`);
 
   const content = await processCodeBlocks(post.content);

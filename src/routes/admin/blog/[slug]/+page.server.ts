@@ -3,7 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { deletePost, getPost, savePost } from '$lib/server/blog';
 
 export const load: PageServerLoad = async ({ params, url }) => {
-  const post = getPost(params.slug, { includeDrafts: true });
+  const post = await getPost(params.slug, { includeDrafts: true });
   if (!post) error(404, `Post "${params.slug}" not found`);
 
   return {
@@ -28,7 +28,7 @@ export const actions: Actions = {
     const tags = tagsRaw.split(',').map((t) => t.trim()).filter(Boolean);
 
     try {
-      const saved = savePost({
+      const saved = await savePost({
         originalSlug: params.slug,
         title,
         slug,
@@ -56,7 +56,7 @@ export const actions: Actions = {
 
   delete: async ({ params, locals }) => {
     if (!locals.isAdmin) return fail(401, { error: 'Unauthorized' });
-    deletePost(params.slug);
+    await deletePost(params.slug);
     redirect(303, '/admin/blog?deleted=1');
   }
 };

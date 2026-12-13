@@ -4,7 +4,7 @@ import { trails } from '$lib/content/outdoors';
 
 export async function GET() {
   const domain = 'https://trian.space';
-  const published = listPosts();
+  const published = await listPosts();
 
   const main: [string, string, string][] = [
     ['/', '1.0', 'daily'],

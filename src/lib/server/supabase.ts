@@ -1,0 +1,57 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { env } from '$env/dynamic/private';
+
+export interface BlogPostRow {
+  slug: string;
+  title: string;
+  date: string;
+  tags: string[];
+  excerpt: string;
+  content: string;
+  published: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AnalyticsEventRow {
+  id?: number;
+  ts: number;
+  path: string;
+  ref: string;
+  device: 'desktop' | 'mobile' | 'tablet';
+  browser: string;
+  vid: string;
+  created_at?: string;
+}
+
+let cachedClient: SupabaseClient | null = null;
+let cachedKey = '';
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(env.SUPABASE_URL?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
+
+/**
+ * Returns a server-only Supabase client authenticated with the service role key.
+ * Returns null when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not configured.
+ */
+export function getSupabaseClient(): SupabaseClient | null {
+  const url = env.SUPABASE_URL?.trim();
+  const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return null;
+
+  const cacheId = `${url}|${key}`;
+  if (cachedClient && cachedKey === cacheId) {
+    return cachedClient;
+  }
+
+  cachedClient = createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false
+    }
+  });
+  cachedKey = cacheId;
+  return cachedClient;
+}

@@ -133,9 +133,121 @@ export function extractRawUiArray(rawUi: unknown): unknown[] {
 }
 
 /**
+ * Scans a JSON string literal starting at `startIdx` (the opening `"`).
+ * Returns the parsed string value and the index immediately after the closing `"`,
+ * or null if the string is unterminated.
+ */
+function readJsonString(src: string, startIdx: number): { value: string; end: number } | null {
+  if (src[startIdx] !== '"') return null;
+  let i = startIdx + 1;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === '"') {
+      try {
+        return { value: JSON.parse(src.slice(startIdx, i + 1)) as string, end: i + 1 };
+      } catch {
+        return null;
+      }
+    }
+    i++;
+  }
+  return null;
+}
+
+/**
+ * Scans a balanced JSON object `{...}` or array `[...]` starting at `startIdx`,
+ * respecting string literals. Returns parsed value or null if truncated/invalid.
+ */
+function readBalancedJsonValue(src: string, startIdx: number): unknown | null {
+  const open = src[startIdx];
+  if (open !== '{' && open !== '[') return null;
+  const close = open === '{' ? '}' : ']';
+
+  let depth = 0;
+  let inString = false;
+  let i = startIdx;
+
+  while (i < src.length) {
+    const ch = src[i];
+    if (inString) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inString = false;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === open) {
+      depth++;
+    } else if (ch === close) {
+      depth--;
+      if (depth === 0) {
+        try {
+          return JSON.parse(src.slice(startIdx, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+    i++;
+  }
+  return null;
+}
+
+/**
+ * Recovers complete `"answer"`, `"answered"`, and `"ui"` fields from a truncated JSON
+ * object (e.g., when an upstream LLM hits max_tokens while writing `draft_body`).
+ */
+function extractPartialNomiJson(src: string): {
+  answer?: string;
+  ui?: unknown;
+  answered?: boolean;
+} | null {
+  if (!src.startsWith('{')) return null;
+
+  const result: { answer?: string; ui?: unknown; answered?: boolean } = {};
+  let foundAny = false;
+
+  const answeredMatch = src.match(/"answered"\s*:\s*(true|false)/);
+  if (answeredMatch) {
+    result.answered = answeredMatch[1] === 'true';
+    foundAny = true;
+  }
+
+  const answerKey = src.match(/"answer"\s*:\s*"/);
+  if (answerKey && answerKey.index !== undefined) {
+    const quoteIdx = answerKey.index + answerKey[0].length - 1;
+    const parsedStr = readJsonString(src, quoteIdx);
+    if (parsedStr) {
+      result.answer = parsedStr.value.trim();
+      foundAny = true;
+    }
+  }
+
+  const uiKey = src.match(/"ui"\s*:\s*([{\[])/);
+  if (uiKey && uiKey.index !== undefined) {
+    const valueIdx = uiKey.index + uiKey[0].length - 1;
+    const parsedUi = readBalancedJsonValue(src, valueIdx);
+    if (parsedUi !== null) {
+      result.ui = parsedUi;
+      foundAny = true;
+    }
+  }
+
+  return foundAny ? result : null;
+}
+
+/**
  * Unwraps a Nomi response even if `answer` itself is a JSON string like
  * `{"answered": true, "answer": "...", "ui": {"blocks": [...]}}`
- * (or fenced ```json ... ```).
+ * (including fenced ```json ... ``` or truncated JSON where `draft_body` was cut off).
  */
 export function unwrapNomiPayload(input: {
   answer: unknown;
@@ -148,25 +260,33 @@ export function unwrapNomiPayload(input: {
 
   if (answer) {
     let candidate = answer;
-    const fenceMatch = candidate.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    if (fenceMatch) candidate = fenceMatch[1].trim();
+    const fenceMatch = candidate.match(/^```(?:json)?\s*([\s\S]*?)(?:\s*```)?$/i);
+    if (fenceMatch && candidate.startsWith('```')) {
+      candidate = fenceMatch[1].trim();
+    }
 
-    if (candidate.startsWith('{') && candidate.endsWith('}')) {
+    if (candidate.startsWith('{')) {
+      let parsed: Record<string, unknown> | null = null;
       try {
-        const parsed = JSON.parse(candidate) as Record<string, unknown>;
-        if (parsed && typeof parsed === 'object' && ('answer' in parsed || 'ui' in parsed)) {
-          if (typeof parsed.answer === 'string') {
-            answer = parsed.answer.trim();
-          }
-          if (parsed.ui !== undefined && parsed.ui !== null) {
-            ui = parsed.ui;
-          }
-          if (typeof parsed.answered === 'boolean') {
-            answered = parsed.answered;
-          }
+        const obj = JSON.parse(candidate) as unknown;
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          parsed = obj as Record<string, unknown>;
         }
       } catch {
-        // Not valid JSON; keep original answer text
+        // Handle truncated JSON (e.g. cut off mid-draft_body)
+        parsed = extractPartialNomiJson(candidate);
+      }
+
+      if (parsed && ('answer' in parsed || 'ui' in parsed)) {
+        if (typeof parsed.answer === 'string') {
+          answer = parsed.answer.trim();
+        }
+        if (parsed.ui !== undefined && parsed.ui !== null) {
+          ui = parsed.ui;
+        }
+        if (typeof parsed.answered === 'boolean') {
+          answered = parsed.answered;
+        }
       }
     }
   }

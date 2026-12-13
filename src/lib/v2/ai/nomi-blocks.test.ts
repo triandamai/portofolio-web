@@ -92,3 +92,17 @@ test('normalizeNomiBlocks and unwrapNomiPayload handle ui.blocks wrapper and JSO
   assert.equal(blocksFromObj.length, 1);
   assert.equal(blocksFromObj[0].type, 'SkillGroup');
 });
+
+test('unwrapNomiPayload recovers answer and ui.blocks from truncated JSON responses', () => {
+  const truncated = `{"answered": false, "answer": "Maaf, saya belum punya dokumentasi tentang daftar blog terbarunya.", "ui": {"blocks": [{"type": "LinkList", "props": {"items": [{"label": "Blog: lets-get-rusty", "url": "/blog/lets-get-rusty"}]}}]}, "used": [], "draft_title": "Doc", "draft_body": "Outline:\\n1. Purpose — cut off mid sentence`;
+
+  const unwrapped = unwrapNomiPayload({ answer: truncated, ui: null, answered: false });
+  assert.equal(unwrapped.answered, false);
+  assert.equal(
+    unwrapped.answer,
+    'Maaf, saya belum punya dokumentasi tentang daftar blog terbarunya.'
+  );
+  const blocks = normalizeNomiBlocks(unwrapped.ui);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, 'LinkList');
+});

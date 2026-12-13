@@ -140,7 +140,7 @@
       <AiComposer
         bind:this={composerRef}
         disabled={isGenerating}
-        placeholder="Ask a follow-up — e.g. “Tell me about Shipyard”…"
+        placeholder="Ask anything"
         onSubmit={onSend}
       />
     </div>

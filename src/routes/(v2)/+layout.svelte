@@ -8,8 +8,9 @@
   } from '$lib/v2';
   import { PREPAINT_SCRIPT } from '$lib/v2/stores/appearance.svelte';
   import ContactFooter from '$lib/v2/sections/ContactFooter.svelte';
+  import { AiModeHost, aiMode } from '$lib/v2/ai';
 
-  let { children } = $props();
+  let { children, data } = $props();
 
   const NAV: NavItem[] = [
     { href: '/', label: 'Home', icon: 'home' },
@@ -58,7 +59,7 @@
     </NavRail>
   </div>
 
-  <div class="column">
+  <div class="column" class:ai-docked={aiMode.enabled && !aiMode.hasConversation}>
     <header class="topbar">
       <a class="brand" href="/">
         <Shape name="cookie9" size="28px" color="var(--grad)" motion="spin" speed={24} />
@@ -80,6 +81,7 @@
 </div>
 
 <div class="bar-wrap"><NavBar items={NAV} pathname={page.url.pathname} /></div>
+<AiModeHost context={{ posts: data.aiPosts }} />
 <Snackbar />
 
 <style>
@@ -91,6 +93,9 @@
     min-width: 0; display: flex; flex-direction: column; gap: 72px;
     padding-inline: clamp(16px, 3vw, 40px) clamp(16px, 4vw, 56px);
     padding-block: calc(20px + env(safe-area-inset-top, 0px)) 48px;
+  }
+  .column.ai-docked {
+    padding-bottom: 180px;
   }
   main { display: flex; flex-direction: column; gap: 72px; min-width: 0; }
   main:focus-visible { outline: none; }

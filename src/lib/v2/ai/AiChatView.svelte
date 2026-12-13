@@ -111,7 +111,13 @@
               {#if msg.blocks?.length}
                 <div class="blocks">
                   {#each msg.blocks as block, idx (idx)}
-                    <BlockRenderer {block} {context} {onNavigate} />
+                    <BlockRenderer
+                      {block}
+                      {context}
+                      {onNavigate}
+                      {onSend}
+                      disabled={isGenerating}
+                    />
                   {/each}
                 </div>
               {/if}

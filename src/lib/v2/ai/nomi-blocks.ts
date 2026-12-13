@@ -16,6 +16,11 @@ export interface HeroIntroHighlight {
   url?: string;
 }
 
+export interface FollowUpPromptItem {
+  label: string;
+  prompt: string;
+}
+
 export type NomiCatalogBlock =
   | {
       type: 'HeroIntro';
@@ -74,6 +79,10 @@ export type NomiCatalogBlock =
   | {
       type: 'LinkList';
       props: { items: Array<{ label: string; url: string; description?: string }> };
+    }
+  | {
+      type: 'FollowUpPrompts';
+      props: { title?: string; items: FollowUpPromptItem[] };
     };
 
 /**
@@ -485,6 +494,47 @@ export function normalizeNomiBlocks(rawUi: unknown): NomiCatalogBlock[] {
         break;
       }
 
+      case 'FollowUpPrompts':
+      case 'FollowUpButtons':
+      case 'FollowUp': {
+        const rawItems = Array.isArray(props.items)
+          ? props.items
+          : Array.isArray(props.prompts)
+            ? props.prompts
+            : Array.isArray(props.suggestions)
+              ? props.suggestions
+              : [];
+
+        const seen = new Set<string>();
+        const items: FollowUpPromptItem[] = [];
+
+        for (const entry of rawItems) {
+          let label = '';
+          let prompt = '';
+          if (typeof entry === 'string') {
+            label = entry.trim();
+            prompt = label;
+          } else {
+            const f = asRecord(entry);
+            label = asString(f.label ?? f.text ?? f.title ?? f.prompt ?? f.question);
+            prompt = asString(f.prompt ?? f.question ?? f.query ?? f.label ?? f.text);
+          }
+
+          if (!label || !prompt) continue;
+          const dedupeKey = prompt.toLowerCase();
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+          items.push({ label: label.slice(0, 120), prompt: prompt.slice(0, 300) });
+          if (items.length >= 5) break;
+        }
+
+        if (items.length > 0) {
+          const title = asString(props.title) || undefined;
+          blocks.push({ type: 'FollowUpPrompts', props: { title, items } });
+        }
+        break;
+      }
+
       default:
         // Strict allowlist: silently ignore unknown types
         break;
@@ -502,6 +552,7 @@ export function isNomiCatalogBlock(block: { type: string }): block is NomiCatalo
     block.type === 'Timeline' ||
     block.type === 'SkillGroup' ||
     block.type === 'ContactCTA' ||
-    block.type === 'LinkList'
+    block.type === 'LinkList' ||
+    block.type === 'FollowUpPrompts'
   );
 }

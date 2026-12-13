@@ -153,3 +153,39 @@ test('normalizeNomiBlocks validates rich HeroIntro props including actions, high
     }
   });
 });
+
+test('normalizeNomiBlocks validates FollowUpPrompts with object items, string items, deduplication, and cap', () => {
+  const blocks = normalizeNomiBlocks([
+    {
+      type: 'FollowUpPrompts',
+      props: {
+        title: 'Ask next',
+        items: [
+          { label: 'Featured projects', prompt: 'Show featured projects' },
+          { label: 'Duplicate', prompt: 'show featured projects' },
+          'What tech stack does Trian use?',
+          { label: 'Only label' },
+          { label: '', prompt: '' },
+          'Fourth question',
+          'Fifth question',
+          'Sixth question should be capped'
+        ]
+      }
+    }
+  ]);
+
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(blocks[0], {
+    type: 'FollowUpPrompts',
+    props: {
+      title: 'Ask next',
+      items: [
+        { label: 'Featured projects', prompt: 'Show featured projects' },
+        { label: 'What tech stack does Trian use?', prompt: 'What tech stack does Trian use?' },
+        { label: 'Only label', prompt: 'Only label' },
+        { label: 'Fourth question', prompt: 'Fourth question' },
+        { label: 'Fifth question', prompt: 'Fifth question' }
+      ]
+    }
+  });
+});

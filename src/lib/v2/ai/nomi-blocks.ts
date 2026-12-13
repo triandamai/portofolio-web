@@ -3,10 +3,32 @@
  * Unknown block types are silently ignored and malformed props are safely coerced.
  */
 
+export interface HeroIntroAction {
+  label: string;
+  url: string;
+  icon?: string;
+}
+
+export interface HeroIntroHighlight {
+  label: string;
+  value: string;
+  icon?: string;
+  url?: string;
+}
+
 export type NomiCatalogBlock =
   | {
       type: 'HeroIntro';
-      props: { headline: string; subtitle: string; badges: string[] };
+      props: {
+        headline: string;
+        eyebrow?: string;
+        subtitle: string;
+        bio?: string;
+        monogram?: string;
+        badges: string[];
+        actions: HeroIntroAction[];
+        highlights: HeroIntroHighlight[];
+      };
     }
   | {
       type: 'ProjectCard';
@@ -81,6 +103,14 @@ export function sanitizeUrl(raw: unknown): string | undefined {
 
 export function isExternalUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://');
+}
+
+const ICON_NAME_RE = /^[a-z0-9_]{1,40}$/;
+
+function sanitizeIcon(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  return ICON_NAME_RE.test(trimmed) ? trimmed : undefined;
 }
 
 function asString(v: unknown, fallback = ''): string {
@@ -308,10 +338,51 @@ export function normalizeNomiBlocks(rawUi: unknown): NomiCatalogBlock[] {
     switch (type) {
       case 'HeroIntro': {
         const headline = asString(props.headline);
+        const eyebrow = asString(props.eyebrow) || undefined;
         const subtitle = asString(props.subtitle);
+        const bio = asString(props.bio) || undefined;
+        const rawMonogram = asString(props.monogram);
+        const monogram = rawMonogram ? rawMonogram.slice(0, 4).toUpperCase() : undefined;
         const badges = asStringArray(props.badges);
-        if (headline || subtitle) {
-          blocks.push({ type: 'HeroIntro', props: { headline, subtitle, badges } });
+
+        const rawActions = Array.isArray(props.actions) ? props.actions : [];
+        const actions: HeroIntroAction[] = rawActions
+          .map((entry) => {
+            const a = asRecord(entry);
+            const label = asString(a.label);
+            const url = sanitizeUrl(a.url ?? a.href);
+            if (!label || !url) return null;
+            return {
+              label,
+              url,
+              icon: sanitizeIcon(a.icon)
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+          .slice(0, 4);
+
+        const rawHighlights = Array.isArray(props.highlights) ? props.highlights : [];
+        const highlights: HeroIntroHighlight[] = rawHighlights
+          .map((entry) => {
+            const h = asRecord(entry);
+            const label = asString(h.label ?? h.key ?? h.k);
+            const value = asString(h.value ?? h.text ?? h.v);
+            if (!label && !value) return null;
+            return {
+              label,
+              value,
+              icon: sanitizeIcon(h.icon),
+              url: sanitizeUrl(h.url ?? h.href)
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+          .slice(0, 6);
+
+        if (headline || subtitle || bio) {
+          blocks.push({
+            type: 'HeroIntro',
+            props: { headline, eyebrow, subtitle, bio, monogram, badges, actions, highlights }
+          });
         }
         break;
       }

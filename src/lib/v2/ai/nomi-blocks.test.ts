@@ -106,3 +106,50 @@ test('unwrapNomiPayload recovers answer and ui.blocks from truncated JSON respon
   assert.equal(blocks.length, 1);
   assert.equal(blocks[0].type, 'LinkList');
 });
+
+test('normalizeNomiBlocks validates rich HeroIntro props including actions, highlights, and icon/URL sanitization', () => {
+  const blocks = normalizeNomiBlocks([
+    {
+      type: 'HeroIntro',
+      props: {
+        monogram: 'td',
+        eyebrow: 'Software Engineer · Jakarta, ID',
+        headline: 'Trian Damai',
+        bio: 'Building Android banking apps by day and Rust tools by night.',
+        badges: ['6+ yrs'],
+        actions: [
+          { label: 'Full story', url: '/about', icon: 'person' },
+          { label: 'Bad CTA', url: 'javascript:alert(1)', icon: 'bad<script>' },
+          { label: 'Résumé', url: '/resume/Trian_Damai_Resume_Software_Engineer.pdf', icon: 'description' }
+        ],
+        highlights: [
+          { label: 'day job', value: 'Android features at Bank Mandiri', icon: 'account_balance' },
+          { label: 'off-screen', value: 'Hiking volcanoes across Java →', icon: 'landscape', url: '/outdoors' },
+          { label: 'unsafe link', value: 'Still renders text', icon: 'INVALID ICON!', url: 'javascript:void(0)' }
+        ]
+      }
+    }
+  ]);
+
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(blocks[0], {
+    type: 'HeroIntro',
+    props: {
+      headline: 'Trian Damai',
+      eyebrow: 'Software Engineer · Jakarta, ID',
+      subtitle: '',
+      bio: 'Building Android banking apps by day and Rust tools by night.',
+      monogram: 'TD',
+      badges: ['6+ yrs'],
+      actions: [
+        { label: 'Full story', url: '/about', icon: 'person' },
+        { label: 'Résumé', url: '/resume/Trian_Damai_Resume_Software_Engineer.pdf', icon: 'description' }
+      ],
+      highlights: [
+        { label: 'day job', value: 'Android features at Bank Mandiri', icon: 'account_balance', url: undefined },
+        { label: 'off-screen', value: 'Hiking volcanoes across Java →', icon: 'landscape', url: '/outdoors' },
+        { label: 'unsafe link', value: 'Still renders text', icon: undefined, url: undefined }
+      ]
+    }
+  });
+});

@@ -2,15 +2,10 @@
   import { Icon } from '$lib/v2';
   import { aiMode } from './store.svelte';
 
-  type Props = {
-    align?: 'left' | 'right' | 'center';
-  };
-  let { align = 'right' }: Props = $props();
-
   const MESSAGE = 'This AI mode never collects your data, you stay anonymous';
 </script>
 
-<div class="privacy-wrap" data-align={align}>
+<div class="privacy-anchor">
   <button
     type="button"
     class="privacy-pill"
@@ -23,59 +18,66 @@
     <span class="ico" aria-hidden="true">
       <Icon name="help" />
     </span>
-    <span class="copy" aria-hidden={!aiMode.privacyExpanded}>
-      <span class="copy-inner">{MESSAGE}</span>
-    </span>
+    {#if aiMode.privacyExpanded}
+      <span class="copy">{MESSAGE}</span>
+    {/if}
   </button>
 </div>
 
 <style>
-  .privacy-wrap {
+  .privacy-anchor {
+    position: fixed;
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    right: clamp(12px, 3vw, 28px);
+    z-index: 75;
     display: flex;
-    max-width: 100%;
-    min-width: 0;
+    justify-content: flex-end;
+    max-width: calc(100vw - 24px);
     pointer-events: none;
   }
-  .privacy-wrap[data-align='left'] { justify-content: flex-start; }
-  .privacy-wrap[data-align='center'] { justify-content: center; }
-  .privacy-wrap[data-align='right'] { justify-content: flex-end; }
 
   .privacy-pill {
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 36px;
+    height: 36px;
     max-width: 100%;
-    min-height: 34px;
-    padding: 5px;
+    padding: 0;
     border: 1px solid var(--outline-v);
-    border-radius: var(--r-full);
-    background: color-mix(in srgb, var(--sc-low) 94%, var(--surface));
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--sc-low) 92%, var(--surface));
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: var(--on-surface-v);
-    font: 500 12.5px/1.3 var(--font-body);
+    font: 500 12.5px/1.35 var(--font-body);
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 14%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 18%, transparent);
     transition:
-      padding .3s var(--spring-fast),
       border-color .2s,
       color .2s,
-      background-color .2s;
+      background-color .2s,
+      transform .25s var(--spring-fast);
   }
   .privacy-pill:hover {
     border-color: var(--primary);
     color: var(--on-surface);
   }
   .privacy-pill.expanded {
-    padding: 6px 14px 6px 8px;
+    width: auto;
+    height: auto;
+    min-height: 36px;
+    padding: 8px 14px 8px 10px;
     color: var(--on-surface);
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-v));
+    border-color: color-mix(in srgb, var(--primary) 50%, var(--outline-v));
   }
 
   .ico {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -86,29 +88,14 @@
   }
 
   .copy {
-    display: grid;
-    grid-template-columns: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-columns .32s var(--spring-fast),
-      opacity .2s ease,
-      margin-left .3s var(--spring-fast);
-    margin-left: 0;
-  }
-  .privacy-pill.expanded .copy {
-    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: min(74vw, 340px);
     opacity: 1;
-    margin-left: 8px;
+    transition: opacity .2s ease;
   }
-  .copy-inner {
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 520px) {
-    .copy-inner {
-      white-space: normal;
-      max-width: min(76vw, 300px);
+  @starting-style {
+    .copy {
+      opacity: 0;
     }
   }
 </style>

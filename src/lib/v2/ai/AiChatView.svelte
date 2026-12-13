@@ -4,7 +4,6 @@
   import type { AiContextData, ChatMessage } from './types';
   import BlockRenderer from './blocks/BlockRenderer.svelte';
   import AiComposer from './AiComposer.svelte';
-  import AiPrivacyBadge from './AiPrivacyBadge.svelte';
 
   type Props = {
     messages: ChatMessage[];
@@ -138,15 +137,12 @@
     </div>
 
     <div class="sticky-composer">
-      <div class="composer-stack">
-        <AiPrivacyBadge align="right" />
-        <AiComposer
-          bind:this={composerRef}
-          disabled={isGenerating}
-          placeholder="Ask a follow-up — e.g. “Tell me about Shipyard”…"
-          onSubmit={onSend}
-        />
-      </div>
+      <AiComposer
+        bind:this={composerRef}
+        disabled={isGenerating}
+        placeholder="Ask a follow-up — e.g. “Tell me about Shipyard”…"
+        onSubmit={onSend}
+      />
     </div>
   </div>
 </div>
@@ -352,16 +348,6 @@
     width: 100%;
     padding: 8px 0 calc(14px + env(safe-area-inset-bottom, 0px));
     background: transparent;
-    pointer-events: none;
-  }
-  .composer-stack {
-    width: 100%;
-    max-width: 760px;
-    min-width: 0;
-    margin-inline: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
     pointer-events: none;
   }
 

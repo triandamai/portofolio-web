@@ -15,13 +15,15 @@
     block: GenerativeBlock;
     context: AiContextData;
     onNavigate?: () => void;
+    onSend?: (prompt: string) => void;
+    disabled?: boolean;
   };
-  let { block, context, onNavigate }: Props = $props();
+  let { block, context, onNavigate, onSend, disabled = false }: Props = $props();
 </script>
 
 <div class="gen-block">
   {#if isNomiCatalogBlock(block)}
-    <NomiCatalogBlock {block} {onNavigate} />
+    <NomiCatalogBlock {block} {onNavigate} {onSend} {disabled} />
   {:else if block.type === 'profile'}
     <ProfileBlock highlight={block.highlight} {onNavigate} />
   {:else if block.type === 'stats'}

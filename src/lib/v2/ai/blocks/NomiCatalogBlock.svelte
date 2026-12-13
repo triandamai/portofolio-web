@@ -6,8 +6,10 @@
   type Props = {
     block: NomiCatalogBlock;
     onNavigate?: () => void;
+    onSend?: (prompt: string) => void;
+    disabled?: boolean;
   };
-  let { block, onNavigate }: Props = $props();
+  let { block, onNavigate, onSend, disabled = false }: Props = $props();
 
   async function copyEmail(email: string) {
     try {
@@ -201,6 +203,25 @@
       </li>
     {/each}
   </ul>
+{:else if block.type === 'FollowUpPrompts'}
+  <div class="followup-wrap">
+    {#if block.props.title}
+      <div class="followup-title">{block.props.title}</div>
+    {/if}
+    <div class="followups" role="group" aria-label={block.props.title ?? 'Follow-up questions'}>
+      {#each block.props.items as item (item.prompt)}
+        <button
+          type="button"
+          class="followup-btn"
+          disabled={disabled || !onSend}
+          onclick={() => onSend?.(item.prompt)}
+        >
+          <Icon name="subdirectory_arrow_right" />
+          <span>{item.label}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
 {/if}
 
 <style>
@@ -344,6 +365,50 @@
     flex-shrink: 0;
   }
   .link-ico :global(.msr) { font-size: 18px; }
+
+  .followup-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .followup-title {
+    font: 600 11.5px/1.2 var(--font-mono);
+    color: var(--on-surface-v);
+  }
+  .followups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .followup-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border-radius: var(--r-full);
+    border: 1px solid var(--outline-v);
+    background: transparent;
+    color: var(--on-surface-v);
+    font: 500 13px/1.2 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  .followup-btn:hover:not(:disabled) {
+    background: var(--sc);
+    color: var(--on-surface);
+    border-color: var(--primary);
+  }
+  .followup-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+  .followup-btn :global(.msr) {
+    font-size: 16px;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
 
   @media (max-width: 720px) {
     .project-grid { grid-template-columns: minmax(0, 1fr); }

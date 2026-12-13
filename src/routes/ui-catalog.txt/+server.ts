@@ -69,6 +69,23 @@ Props:
 Clickable list of internal or external links (ideal for blog posts, trail logs, or quick navigation).
 Props:
 \`{ "items": Array<{ "label": string, "url": string, "description"?: string }> }\`
+
+### 8. \`FollowUpPrompts\`
+Interactive follow-up suggestion buttons rendered as clickable chips. Clicking a button sends its \`prompt\` as the visitor's next message in the chat.
+Optionally include this as the **last block** in \`ui\` whenever 2–4 natural follow-up questions would help the visitor explore further (match the visitor's language; don't force it on every reply when the conversation feels complete).
+
+Props:
+\`\`\`json
+{
+  "items": [
+    { "label": "Featured projects", "prompt": "Show me Trian's featured projects" },
+    { "label": "Tech stack", "prompt": "What technologies does Trian use daily?" },
+    { "label": "How to reach Trian", "prompt": "How can I contact or hire Trian?" }
+  ]
+}
+\`\`\`
+Required: \`items\` (1–5 items, each \`{ "label": string, "prompt"?: string }\` or plain \`string\`; if \`prompt\` is omitted, \`label\` is sent).
+Optional: \`title\` (short heading shown above the chips, usually omitted for clean inline buttons).
 `;
 
   return new Response(body, {

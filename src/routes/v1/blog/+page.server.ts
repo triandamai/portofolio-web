@@ -1,5 +1,5 @@
 import { listPosts } from '$lib/server/blog';
 
-export function load() {
-  return { posts: listPosts() };
+export async function load() {
+  return { posts: await listPosts() };
 }

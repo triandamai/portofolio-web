@@ -3,7 +3,7 @@ import { getPost } from '$lib/server/blog';
 import { processCodeBlocks } from '$lib/utils/highlight';
 
 export async function load({ params, locals }) {
-  const post = getPost(params.slug, { includeDrafts: locals.isAdmin });
+  const post = await getPost(params.slug, { includeDrafts: locals.isAdmin });
   if (!post) error(404, `Post "${params.slug}" not found`);
 
   return {

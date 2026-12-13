@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { env } from '$env/dynamic/private';
+import { getSupabaseClient, type AnalyticsEventRow } from '$lib/server/supabase';
 
 export type DeviceType = 'desktop' | 'mobile' | 'tablet';
 export type AnalyticsRange = '7d' | '30d' | '90d' | 'all';
@@ -47,6 +48,8 @@ export interface AnalyticsSummary {
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|lighthouse|headless|preview|wget|curl|python-requests/i;
 const IGNORED_PREFIXES = ['/admin', '/api', '/v1', '/_app', '/sitemap.xml', '/robots.txt'];
 const STATIC_EXT_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|css|js|mjs|map|woff2?|ttf|pdf|mp3|mp4|xml|txt|json)$/i;
+const SUPABASE_PAGE_SIZE = 1000;
+const SUPABASE_MAX_ROWS = 50000;
 
 function getAnalyticsFile(): string {
   const dir = env.DATA_DIR?.trim() || join(process.cwd(), 'data');
@@ -112,13 +115,13 @@ function formatShortLabel(dayKey: string): string {
   return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-export function recordPageView(params: {
+export async function recordPageView(params: {
   path: string;
   referrer?: string | null;
   userAgent?: string | null;
   ip?: string | null;
   host?: string | null;
-}): boolean {
+}): Promise<boolean> {
   const ua = params.userAgent || '';
   if (BOT_RE.test(ua)) return false;
 
@@ -141,6 +144,12 @@ export function recordPageView(params: {
     vid
   };
 
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { error } = await supabase.from('analytics_events').insert(event);
+    return !error;
+  }
+
   try {
     const file = ensureStore();
     appendFileSync(file, `${JSON.stringify(event)}\n`, 'utf-8');
@@ -150,7 +159,7 @@ export function recordPageView(params: {
   }
 }
 
-function readAllEvents(): AnalyticsEvent[] {
+function readLocalEvents(): AnalyticsEvent[] {
   const file = getAnalyticsFile();
   if (!existsSync(file)) return [];
   try {
@@ -174,13 +183,68 @@ function readAllEvents(): AnalyticsEvent[] {
   }
 }
 
-export function clearAnalytics(): void {
+async function fetchSupabaseEvents(options: { minTs?: number; pathLike?: string } = {}): Promise<AnalyticsEvent[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+
+  const out: AnalyticsEvent[] = [];
+  for (let offset = 0; offset < SUPABASE_MAX_ROWS; offset += SUPABASE_PAGE_SIZE) {
+    let query = supabase
+      .from('analytics_events')
+      .select('ts, path, ref, device, browser, vid')
+      .order('ts', { ascending: true })
+      .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
+
+    if (typeof options.minTs === 'number') {
+      query = query.gte('ts', options.minTs);
+    }
+    if (options.pathLike) {
+      query = query.like('path', options.pathLike);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to query analytics from Supabase: ${error.message}`);
+    }
+    if (!data || data.length === 0) break;
+
+    for (const row of data as AnalyticsEventRow[]) {
+      out.push({
+        ts: Number(row.ts),
+        path: row.path,
+        ref: row.ref,
+        device: row.device,
+        browser: row.browser,
+        vid: row.vid
+      });
+    }
+
+    if (data.length < SUPABASE_PAGE_SIZE) break;
+  }
+
+  return out;
+}
+
+export async function clearAnalytics(): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { error } = await supabase.from('analytics_events').delete().gte('id', 0);
+    if (error) {
+      throw new Error(`Failed to clear analytics in Supabase: ${error.message}`);
+    }
+    return;
+  }
+
   const file = ensureStore();
   writeFileSync(file, '', 'utf-8');
 }
 
-export function getPostViewCounts(): Record<string, number> {
-  const events = readAllEvents();
+export async function getPostViewCounts(): Promise<Record<string, number>> {
+  const supabase = getSupabaseClient();
+  const events = supabase
+    ? await fetchSupabaseEvents({ pathLike: '/blog/%' })
+    : readLocalEvents();
+
   const counts: Record<string, number> = {};
   for (const ev of events) {
     if (ev.path.startsWith('/blog/')) {
@@ -199,10 +263,15 @@ const RANGE_DAYS: Record<Exclude<AnalyticsRange, 'all'>, number> = {
   '90d': 90
 };
 
-export function getAnalyticsSummary(range: AnalyticsRange = '30d'): AnalyticsSummary {
-  const allEvents = readAllEvents();
+export async function getAnalyticsSummary(range: AnalyticsRange = '30d'): Promise<AnalyticsSummary> {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
+  const minTs = range === 'all' ? undefined : now - RANGE_DAYS[range] * 2 * dayMs;
+
+  const supabase = getSupabaseClient();
+  const allEvents = supabase
+    ? await fetchSupabaseEvents({ minTs })
+    : readLocalEvents();
 
   let events: AnalyticsEvent[];
   let viewsChangePct: number | null = null;
@@ -211,8 +280,8 @@ export function getAnalyticsSummary(range: AnalyticsRange = '30d'): AnalyticsSum
   if (range === 'all') {
     events = allEvents;
     if (events.length > 0) {
-      const minTs = events.reduce((min, e) => (e.ts < min ? e.ts : min), events[0].ts);
-      chartDays = Math.min(90, Math.max(7, Math.ceil((now - minTs) / dayMs) + 1));
+      const minEventTs = events.reduce((min, e) => (e.ts < min ? e.ts : min), events[0].ts);
+      chartDays = Math.min(90, Math.max(7, Math.ceil((now - minEventTs) / dayMs) + 1));
     } else {
       chartDays = 14;
     }

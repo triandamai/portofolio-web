@@ -4,8 +4,10 @@ import { deletePost, listPosts, setPostPublished } from '$lib/server/blog';
 import { getPostViewCounts } from '$lib/server/analytics';
 
 export const load: PageServerLoad = async ({ url }) => {
-  const posts = listPosts({ includeDrafts: true });
-  const views = getPostViewCounts();
+  const [posts, views] = await Promise.all([
+    listPosts({ includeDrafts: true }),
+    getPostViewCounts()
+  ]);
 
   return {
     posts: posts.map((p) => ({
@@ -23,7 +25,7 @@ export const actions: Actions = {
     const slug = String(data.get('slug') ?? '');
     const nextPublished = data.get('published') === 'true';
 
-    const updated = setPostPublished(slug, nextPublished);
+    const updated = await setPostPublished(slug, nextPublished);
     if (!updated) return fail(404, { error: 'Post not found.' });
     return { toggled: updated.title, published: updated.published };
   },
@@ -33,7 +35,7 @@ export const actions: Actions = {
     const data = await request.formData();
     const slug = String(data.get('slug') ?? '');
 
-    const ok = deletePost(slug);
+    const ok = await deletePost(slug);
     if (!ok) return fail(404, { error: 'Post not found.' });
     return { deletedSlug: slug };
   }

@@ -32,7 +32,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress, url, loc
     ip = '';
   }
 
-  const recorded = recordPageView({
+  const recorded = await recordPageView({
     path,
     referrer: referrer || request.headers.get('referer'),
     userAgent: request.headers.get('user-agent'),

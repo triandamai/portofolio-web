@@ -11,11 +11,14 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "node --experimental-strip-types --test src/lib/server/nomi-signature.test.ts src/lib/v2/ai/nomi-blocks.test.ts",
-		"seed": "node --experimental-strip-types scripts/seed.ts"
+		"seed": "node --experimental-strip-types scripts/seed.ts",
+		"cf:dev": "npm run build && wrangler dev",
+		"deploy": "npm run build && wrangler deploy",
+		"cf:types": "wrangler types"
 	},
 	"devDependencies": {
 		"@fontsource/jetbrains-mono": "^5.2.8",
-		"@sveltejs/adapter-node": "^5.5.7",
+		"@sveltejs/adapter-cloudflare": "^7.2.10",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@types/node": "^26.0.1",
@@ -23,7 +26,8 @@
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
-		"vite": "^8.0.16"
+		"vite": "^8.0.16",
+		"wrangler": "^4.173.1"
 	},
 	"dependencies": {
 		"@supabase/supabase-js": "^2.120.0"

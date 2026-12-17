@@ -4,12 +4,39 @@
 
   let { data } = $props();
   const p = $derived(data.project);
+  const projectImage = $derived(
+    p.thumbnailType === 'image' && p.thumbnailUrl && !p.thumbnailUrl.startsWith('data:')
+      ? p.thumbnailUrl
+      : data.settings.seoOgImage
+  );
 </script>
 
 <SeoHead
   title="{p.title} · Trian Damai"
   description={p.description}
-  image={p.thumbnailType === 'image' && p.thumbnailUrl && !p.thumbnailUrl.startsWith('data:') ? p.thumbnailUrl : data.settings.seoOgImage}
+  path="/projects/{p.slug}"
+  image={projectImage}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWork',
+      name: p.title,
+      description: p.description,
+      url: `https://trian.space/projects/${p.slug}`,
+      dateCreated: String(p.year),
+      keywords: p.tech.join(', '),
+      author: { '@type': 'Person', name: 'Trian Damai', url: 'https://trian.space' }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://trian.space/' },
+        { '@type': 'ListItem', position: 2, name: 'Projects', item: 'https://trian.space/projects' },
+        { '@type': 'ListItem', position: 3, name: p.title, item: `https://trian.space/projects/${p.slug}` }
+      ]
+    }
+  ]}
 />
 
 <article>

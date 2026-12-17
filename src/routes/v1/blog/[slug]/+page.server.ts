@@ -1,9 +1,13 @@
 import { error } from '@sveltejs/kit';
-import { getPost } from '$lib/server/blog';
+import { getBundledPost, getPost } from '$lib/server/blog';
+import { isSupabaseConfigured } from '$lib/server/supabase';
 import { processCodeBlocks } from '$lib/utils/highlight';
 
 export async function load({ params }: { params: { slug: string } }) {
-  const post = await getPost(params.slug);
+  let post = getBundledPost(params.slug);
+  if (!post && isSupabaseConfigured()) {
+    post = await getPost(params.slug, { fallbackToDefaults: true });
+  }
   if (!post) throw error(404, `Post "${params.slug}" not found`);
 
   const content = await processCodeBlocks(post.content);

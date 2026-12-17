@@ -12,12 +12,19 @@
     context: AiContextData;
     /** 'dock' renders only the sticky landing composer inside the page column; 'overlay' renders the FAB & full chat screen. */
     slot?: 'all' | 'dock' | 'overlay';
+    hideFab?: boolean;
   };
-  let { context, slot = 'all' }: Props = $props();
+  let { context, slot = 'all', hideFab = false }: Props = $props();
 
   let dockComposer = $state<AiComposer | null>(null);
 
   const isLandingAi = $derived(slot !== 'dock' && aiMode.enabled && !aiMode.hasConversation);
+
+  $effect(() => {
+    if (dockComposer && aiMode.enabled && !aiMode.hasConversation) {
+      requestAnimationFrame(() => dockComposer?.focus());
+    }
+  });
 
   // Lock landing page scroll & hide scrollbar while AI Mode landing dock is active
   $effect(() => {
@@ -65,7 +72,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-{#if (slot === 'all' || slot === 'overlay') && !aiMode.enabled}
+{#if !hideFab && (slot === 'all' || slot === 'overlay') && !aiMode.enabled}
   <AiFab
     active={false}
     hasConversation={aiMode.hasConversation}

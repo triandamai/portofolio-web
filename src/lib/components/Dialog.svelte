@@ -37,7 +37,8 @@
 
     <div class="dialog__body">
       {#if dialogStore.component}
-        <svelte:component this={dialogStore.component} {...dialogStore.data} />
+        {@const DialogComponent = dialogStore.component}
+        <DialogComponent {...dialogStore.data} />
       {/if}
     </div>
   </div>

@@ -10,6 +10,9 @@
     excerpt: string;
     published: boolean;
     content: string;
+    titleId?: string;
+    excerptId?: string;
+    contentId?: string;
   }
 
   type Props = {
@@ -117,6 +120,10 @@
   let excerpt = $state('');
   let published = $state(false);
   let content = $state('');
+  let titleId = $state('');
+  let excerptId = $state('');
+  let contentId = $state('');
+  let editLang = $state<'en' | 'id'>('en');
   let slugTouched = $state(false);
   let view = $state<'write' | 'preview'>('write');
   let saving = $state(false);
@@ -144,12 +151,17 @@
     excerpt = initial.excerpt;
     published = initial.published;
     content = initial.content;
+    titleId = initial.titleId ?? '';
+    excerptId = initial.excerptId ?? '';
+    contentId = initial.contentId ?? '';
     slugTouched = mode === 'edit';
   });
 
   const tagsSerialized = $derived(tagList.join(', '));
-  const wordCount = $derived(content.trim() ? content.trim().split(/\s+/).length : 0);
+  const activeBody = $derived(editLang === 'id' ? contentId : content);
+  const wordCount = $derived(activeBody.trim() ? activeBody.trim().split(/\s+/).length : 0);
   const readingTime = $derived(Math.max(1, Math.round(wordCount / 220)));
+  const hasIndonesian = $derived(Boolean(contentId.trim()));
 
   const filteredCommands = $derived(
     slashQuery.trim()
@@ -207,13 +219,22 @@
     tagList = tagList.filter((t) => t !== tag);
   }
 
+  function setActiveBody(next: string) {
+    if (editLang === 'id') {
+      contentId = next;
+    } else {
+      content = next;
+    }
+  }
+
   function wrapSelection(before: string, after = '', placeholder = 'text') {
     const el = textareaEl;
     if (!el) return;
+    const cur = activeBody;
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const selected = content.slice(start, end) || placeholder;
-    content = content.slice(0, start) + before + selected + after + content.slice(end);
+    const selected = cur.slice(start, end) || placeholder;
+    setActiveBody(cur.slice(0, start) + before + selected + after + cur.slice(end));
     slashOpen = false;
     queueMicrotask(() => {
       el.focus();
@@ -225,9 +246,10 @@
   function handleContentInput() {
     const el = textareaEl;
     if (!el) return;
+    const cur = activeBody;
     const pos = el.selectionStart;
-    const lineStart = content.lastIndexOf('\n', pos - 1) + 1;
-    const linePrefix = content.slice(lineStart, pos);
+    const lineStart = cur.lastIndexOf('\n', pos - 1) + 1;
+    const linePrefix = cur.slice(lineStart, pos);
     const match = linePrefix.match(/(?:^|\s)\/([a-z0-9]*)$/i);
 
     if (match) {
@@ -245,13 +267,14 @@
   function applySlashCommand(cmd: SlashCommand) {
     const el = textareaEl;
     if (!el) return;
+    const cur = activeBody;
     const pos = el.selectionStart;
     const replaceFrom = slashOpen && slashStart >= 0 ? slashStart : pos;
-    const before = content.slice(0, replaceFrom);
-    const after = content.slice(pos);
+    const before = cur.slice(0, replaceFrom);
+    const after = cur.slice(pos);
     const needsNewline = before.length > 0 && !before.endsWith('\n') && !slashOpen;
     const prefix = needsNewline ? '\n' : '';
-    content = before + prefix + cmd.snippet + after;
+    setActiveBody(before + prefix + cmd.snippet + after);
 
     const nextCursor =
       replaceFrom + prefix.length + (cmd.cursorOffset ?? cmd.snippet.length);
@@ -308,6 +331,12 @@
 >
   <input type="hidden" name="published" value={published ? 'true' : 'false'} />
   <input type="hidden" name="tags" value={tagsSerialized} />
+  <input type="hidden" name="title" value={title} />
+  <input type="hidden" name="excerpt" value={excerpt} />
+  <input type="hidden" name="content" value={content} />
+  <input type="hidden" name="titleId" value={titleId} />
+  <input type="hidden" name="excerptId" value={excerptId} />
+  <input type="hidden" name="contentId" value={contentId} />
 
   <!-- Sticky Notion Breadcrumb Bar -->
   <header class="page-bar">
@@ -322,6 +351,16 @@
 
     <div class="bar-right">
       <span class="word-stat">{wordCount} words · {readingTime}m</span>
+
+      <div class="mode-seg" role="group" aria-label="Editing language">
+        <button type="button" class="seg-btn" class:active={editLang === 'en'} onclick={() => { editLang = 'en'; slashOpen = false; }}>
+          EN
+        </button>
+        <button type="button" class="seg-btn id-tab" class:active={editLang === 'id'} onclick={() => { editLang = 'id'; slashOpen = false; }}>
+          <span>ID</span>
+          {#if hasIndonesian}<span class="dot pub"></span>{/if}
+        </button>
+      </div>
 
       <div class="mode-seg" role="group" aria-label="Editor mode">
         <button type="button" class="seg-btn" class:active={view === 'write'} onclick={() => (view = 'write')}>
@@ -362,17 +401,27 @@
   <div class="canvas">
     <!-- Borderless Page Title -->
     <div class="title-block">
-      <label class="visually-hidden" for="post-title">Page title</label>
-      <input
-        id="post-title"
-        name="title"
-        type="text"
-        required
-        class="title-input"
-        bind:value={title}
-        oninput={handleTitleInput}
-        placeholder="Untitled"
-      />
+      {#if editLang === 'en'}
+        <label class="visually-hidden" for="post-title">Page title (English)</label>
+        <input
+          id="post-title"
+          type="text"
+          required
+          class="title-input"
+          bind:value={title}
+          oninput={handleTitleInput}
+          placeholder="Untitled"
+        />
+      {:else}
+        <label class="visually-hidden" for="post-title-id">Judul artikel (Bahasa Indonesia)</label>
+        <input
+          id="post-title-id"
+          type="text"
+          class="title-input"
+          bind:value={titleId}
+          placeholder={title || 'Judul Bahasa Indonesia (opsional)'}
+        />
+      {/if}
     </div>
 
     <!-- Notion Properties Table -->
@@ -482,17 +531,26 @@
       <div class="prop-row">
         <label class="prop-key" for="post-excerpt">
           <Icon name="short_text" size={16} />
-          <span>Excerpt</span>
+          <span>{editLang === 'id' ? 'Ringkasan (ID)' : 'Excerpt'}</span>
         </label>
         <div class="prop-val">
-          <input
-            id="post-excerpt"
-            name="excerpt"
-            type="text"
-            class="prop-input"
-            bind:value={excerpt}
-            placeholder="Empty"
-          />
+          {#if editLang === 'en'}
+            <input
+              id="post-excerpt"
+              type="text"
+              class="prop-input"
+              bind:value={excerpt}
+              placeholder="Empty"
+            />
+          {:else}
+            <input
+              id="post-excerpt"
+              type="text"
+              class="prop-input"
+              bind:value={excerptId}
+              placeholder="Ringkasan singkat dalam Bahasa Indonesia"
+            />
+          {/if}
         </div>
       </div>
     </div>
@@ -551,27 +609,41 @@
       <!-- Borderless Writing Canvas -->
       <div class="body-wrap">
         <label class="visually-hidden" for="post-content">Page content</label>
-        <textarea
-          bind:this={textareaEl}
-          id="post-content"
-          name="content"
-          required
-          class="body-input"
-          bind:value={content}
-          oninput={handleContentInput}
-          onkeydown={handleContentKeydown}
-          rows={20}
-          placeholder="Type '/' for commands, or start writing…"
-        ></textarea>
+        {#if editLang === 'en'}
+          <textarea
+            bind:this={textareaEl}
+            id="post-content"
+            required
+            class="body-input"
+            bind:value={content}
+            oninput={handleContentInput}
+            onkeydown={handleContentKeydown}
+            rows={20}
+            placeholder="Type '/' for commands, or start writing…"
+          ></textarea>
+        {:else}
+          <textarea
+            bind:this={textareaEl}
+            id="post-content"
+            class="body-input"
+            bind:value={contentId}
+            oninput={handleContentInput}
+            onkeydown={handleContentKeydown}
+            rows={20}
+            placeholder="Ketik '/' untuk perintah blok, atau mulai menulis versi Bahasa Indonesia (kosongkan jika hanya English)…"
+          ></textarea>
+        {/if}
       </div>
     {:else}
-      <!-- Keep content in form payload when saving from Preview mode -->
-      <input type="hidden" name="content" value={content} />
       <div class="preview-canvas">
-        {#if content.trim()}
-          <Prose {content} />
+        {#if activeBody.trim()}
+          <Prose content={activeBody} />
         {:else}
-          <p class="preview-empty">Nothing written yet. Switch back to Edit to start writing.</p>
+          <p class="preview-empty">
+            {editLang === 'id'
+              ? 'Belum ada versi Bahasa Indonesia. Kembali ke Edit untuk menulis.'
+              : 'Nothing written yet. Switch back to Edit to start writing.'}
+          </p>
         {/if}
       </div>
     {/if}
@@ -632,6 +704,7 @@
     background: var(--nt-hover); border: 1px solid var(--nt-border);
   }
   .seg-btn {
+    display: inline-flex; align-items: center; gap: 5px;
     height: 26px; padding: 0 10px; border: 0; border-radius: 5px;
     background: transparent; color: var(--nt-subtle);
     font: 500 12.5px/1 var(--font-body); cursor: pointer;

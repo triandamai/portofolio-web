@@ -57,6 +57,7 @@
 <svelte:head>
   <title>Trian Damai — Portfolio</title>
   <meta name="description" content="Software engineer from East Kalimantan — SvelteKit, Android, Kotlin, TypeScript" />
+  <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <MobileOverlay />

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { clipPathFor, nextShape, type ShapeName } from '../shapes';
+  import { nextShape, type ShapeName } from '../shapes';
 
   type Props = {
     name?: ShapeName;
@@ -32,7 +32,6 @@
 
   let current = $state<ShapeName | null>(null);
   const shape = $derived(current ?? name);
-  const clip = $derived(clipPathFor(shape));
 </script>
 
 {#if morphOnClick}
@@ -44,11 +43,11 @@
     aria-label={label ?? `Change shape (now ${shape})`}
     onclick={() => (current = nextShape(shape))}
   >
-    <span class="fill" style:background={color} style:clip-path={clip}>{@render children?.()}</span>
+    <span class="fill" style:background={color} style:clip-path="var(--shape-{shape})">{@render children?.()}</span>
   </button>
 {:else}
   <span class="shape {motion} {cls}" style:--size={size} style:--speed="{speed}s" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
-    <span class="fill" style:background={color} style:clip-path={clip}>{@render children?.()}</span>
+    <span class="fill" style:background={color} style:clip-path="var(--shape-{shape})">{@render children?.()}</span>
   </span>
 {/if}
 

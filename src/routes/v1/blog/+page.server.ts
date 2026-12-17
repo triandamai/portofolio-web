@@ -1,5 +1,5 @@
-import { listPosts } from '$lib/server/blog';
+import { getBundledPosts } from '$lib/server/blog';
 
-export async function load() {
-  return { posts: await listPosts() };
+export function load() {
+  return { posts: getBundledPosts() };
 }

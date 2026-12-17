@@ -160,9 +160,9 @@ export async function recordPageView(params: {
 }
 
 function readLocalEvents(): AnalyticsEvent[] {
-  const file = getAnalyticsFile();
-  if (!existsSync(file)) return [];
   try {
+    const file = getAnalyticsFile();
+    if (!existsSync(file)) return [];
     const raw = readFileSync(file, 'utf-8');
     const out: AnalyticsEvent[] = [];
     for (const line of raw.split('\n')) {
@@ -235,8 +235,12 @@ export async function clearAnalytics(): Promise<void> {
     return;
   }
 
-  const file = ensureStore();
-  writeFileSync(file, '', 'utf-8');
+  try {
+    const file = ensureStore();
+    writeFileSync(file, '', 'utf-8');
+  } catch {
+    // ignore when running without a writable filesystem (e.g. Cloudflare Workers)
+  }
 }
 
 export async function getPostViewCounts(): Promise<Record<string, number>> {

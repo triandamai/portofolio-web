@@ -138,10 +138,20 @@ function loadSeedBundle() {
   const postsDir = join(ROOT, 'src/lib/content/posts');
   const blogPosts = existsSync(postsDir)
     ? readdirSync(postsDir)
-        .filter((f) => f.endsWith('.md'))
+        .filter((f) => f.endsWith('.md') && !f.endsWith('.id.md'))
         .map((file) => {
           const slug = file.slice(0, -3);
           const { meta, body } = parseFrontmatter(readFileSync(join(postsDir, file), 'utf-8'));
+          const idPath = join(postsDir, `${slug}.id.md`);
+          let titleId = '';
+          let excerptId = '';
+          let contentId = '';
+          if (existsSync(idPath)) {
+            const parsedId = parseFrontmatter(readFileSync(idPath, 'utf-8'));
+            titleId = typeof parsedId.meta.title === 'string' ? parsedId.meta.title.trim() : '';
+            excerptId = typeof parsedId.meta.excerpt === 'string' ? parsedId.meta.excerpt.trim() : '';
+            contentId = parsedId.body.trim();
+          }
           return {
             slug,
             title: typeof meta.title === 'string' ? meta.title.trim() : slug,
@@ -151,7 +161,10 @@ function loadSeedBundle() {
               : [],
             excerpt: typeof meta.excerpt === 'string' ? meta.excerpt.trim() : '',
             content: body.trim(),
-            published: typeof meta.published === 'boolean' ? meta.published : true
+            published: typeof meta.published === 'boolean' ? meta.published : true,
+            title_id: titleId,
+            excerpt_id: excerptId,
+            content_id: contentId
           };
         })
     : [];
@@ -252,9 +265,12 @@ function generateSeedSql(bundle: ReturnType<typeof loadSeedBundle>): string {
 
   for (const b of bundle.blogPosts) {
     lines.push(
-      `insert into public.blog_posts (slug, title, date, tags, excerpt, content, published)`,
-      `values (${sqlStr(b.slug)}, ${sqlStr(b.title)}, ${sqlStr(b.date)}, ${sqlTextArray(b.tags)}, ${sqlStr(b.excerpt)}, ${sqlStr(b.content)}, ${b.published ? 'true' : 'false'})`,
-      `on conflict (slug) do nothing;`,
+      `insert into public.blog_posts (slug, title, date, tags, excerpt, content, published, title_id, excerpt_id, content_id)`,
+      `values (${sqlStr(b.slug)}, ${sqlStr(b.title)}, ${sqlStr(b.date)}, ${sqlTextArray(b.tags)}, ${sqlStr(b.excerpt)}, ${sqlStr(b.content)}, ${b.published ? 'true' : 'false'}, ${sqlStr(b.title_id)}, ${sqlStr(b.excerpt_id)}, ${sqlStr(b.content_id)})`,
+      `on conflict (slug) do update set`,
+      `  title_id = coalesce(nullif(public.blog_posts.title_id, ''), excluded.title_id),`,
+      `  excerpt_id = coalesce(nullif(public.blog_posts.excerpt_id, ''), excluded.excerpt_id),`,
+      `  content_id = coalesce(nullif(public.blog_posts.content_id, ''), excluded.content_id);`,
       ''
     );
   }

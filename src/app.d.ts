@@ -8,7 +8,14 @@ declare global {
 		}
 		// interface PageData {}
 		// interface PageState {}
-		// interface Platform {}
+		interface Platform {
+			env?: Record<string, unknown>;
+			context?: {
+				waitUntil(promise: Promise<unknown>): void;
+				passThroughOnException(): void;
+			};
+			cf?: Record<string, unknown>;
+		}
 	}
 }
 

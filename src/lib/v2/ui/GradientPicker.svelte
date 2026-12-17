@@ -1,10 +1,7 @@
 <script lang="ts">
   import { appearance, SCHEMES } from '../stores/appearance.svelte';
-  import { clipPathFor } from '../shapes';
 
   let { compact = false }: { compact?: boolean } = $props();
-  const selectedClip = clipPathFor('cookie9');
-  const circleClip = clipPathFor('circle');
 </script>
 
 <div class="picker" class:compact role="radiogroup" aria-label="Color scheme">
@@ -18,7 +15,7 @@
         aria-label={s.name}
         title={s.name}
         style:background="linear-gradient(135deg, {s.stops.join(',')})"
-        style:clip-path={on ? selectedClip : circleClip}
+        style:clip-path={on ? 'var(--shape-cookie9)' : 'var(--shape-circle)'}
         onclick={() => appearance.setScheme(s.id)}
       ></button>
     {/each}

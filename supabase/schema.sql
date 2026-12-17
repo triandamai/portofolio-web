@@ -12,9 +12,17 @@ create table if not exists public.blog_posts (
   excerpt text not null default '',
   content text not null default '',
   published boolean not null default false,
+  title_id text not null default '',
+  excerpt_id text not null default '',
+  content_id text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.blog_posts
+  add column if not exists title_id text not null default '',
+  add column if not exists excerpt_id text not null default '',
+  add column if not exists content_id text not null default '';
 
 create index if not exists blog_posts_published_date_idx
   on public.blog_posts (published, date desc);

@@ -1,10 +1,5 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import welcomeMd from '$lib/content/welcome.md?raw';
 
 export function load() {
-  const content = readFileSync(
-    join(process.cwd(), 'src/lib/content/welcome.md'),
-    'utf-8'
-  );
-  return { content };
+  return { content: welcomeMd };
 }

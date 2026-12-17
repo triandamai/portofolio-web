@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     Button, ButtonGroup, Chip, Fab, IconButton, List, ListItem, LoadingIndicator, SectionHeader,
-    Shape, SplitButton, Switch, WavyProgress, appearance, snackbar
+    SeoHead, Shape, SplitButton, Switch, WavyProgress, appearance, snackbar
   } from '$lib/v2';
   import { SHAPE_NAMES } from '$lib/v2/shapes';
   import { RESUMES } from '$lib/v2/content';
@@ -47,10 +47,11 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Design system · Trian Damai</title>
-  <meta name="description" content="The Material 3 Expressive design system this portfolio is built from: color roles, shapes, type and Svelte components." />
-</svelte:head>
+<SeoHead
+  title="Design system · Trian Damai"
+  description="The Material 3 Expressive design system this portfolio is built from: color roles, shapes, type and Svelte components."
+  path="/system"
+/>
 
 <section>
   <SectionHeader level={1} file="src/lib/v2/" title="The design system behind it"

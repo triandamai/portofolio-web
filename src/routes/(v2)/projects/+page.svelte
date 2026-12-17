@@ -2,11 +2,15 @@
   import { ButtonGroup, SectionHeader, SeoHead } from '$lib/v2';
   import ProjectCard from '$lib/v2/sections/ProjectCard.svelte';
   import { projectKind, type ProjectKind } from '$lib/v2/content';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
 
   let { data } = $props();
 
+  const settings = $derived(liveContent.settings ?? data.settings);
+  const projects = $derived(liveContent.projects ?? data.projects);
+
   let kind = $state<'all' | ProjectKind>('all');
-  const shown = $derived(data.projects.filter((p) => kind === 'all' || projectKind(p) === kind));
+  const shown = $derived(projects.filter((p) => kind === 'all' || projectKind(p) === kind));
   // Asymmetric corners rotate through the grid so neighbours never match.
   const RADII = [
     'var(--r-xxl) var(--r-sm) var(--r-xl) var(--r-xl)',
@@ -18,7 +22,7 @@
 <SeoHead
   title="Projects · Trian Damai"
   description="Products Trian Damai built and shipped: cekmotor.id, Shipyard, uniflor.ac.id, Nomi, Arta, Tudu and more."
-  image={data.settings.seoOgImage}
+  image={settings.seoOgImage}
 />
 
 <section>

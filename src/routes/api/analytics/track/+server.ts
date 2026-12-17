@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { recordPageView } from '$lib/server/analytics';
 
-export const POST: RequestHandler = async ({ request, getClientAddress, url, locals }) => {
+export const POST: RequestHandler = async ({ request, getClientAddress, url, locals, platform }) => {
   // Don't pollute public analytics with signed-in admin visits
   if (locals.isAdmin) {
     return json({ ok: true, ignored: true });
@@ -32,13 +32,19 @@ export const POST: RequestHandler = async ({ request, getClientAddress, url, loc
     ip = '';
   }
 
-  const recorded = await recordPageView({
+  const trackPromise = recordPageView({
     path,
     referrer: referrer || request.headers.get('referer'),
     userAgent: request.headers.get('user-agent'),
     ip,
     host: url.host
-  });
+  }).catch(() => false);
 
+  if (platform?.context?.waitUntil) {
+    platform.context.waitUntil(trackPromise);
+    return json({ ok: true, queued: true });
+  }
+
+  const recorded = await trackPromise;
   return json({ ok: true, recorded });
 };

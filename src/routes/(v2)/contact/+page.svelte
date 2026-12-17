@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Button, Chip, IconButton, List, ListItem, SectionHeader, SeoHead, Shape, TextField, snackbar } from '$lib/v2';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
 
   let { data } = $props();
 
-  const contactEmail = $derived(data.settings.contactEmail);
-  const githubUrl = $derived(data.settings.githubUrl);
-  const linkedinUrl = $derived(data.settings.linkedinUrl);
+  const settings = $derived(liveContent.settings ?? data.settings);
+  const contactEmail = $derived(settings.contactEmail);
+  const githubUrl = $derived(settings.githubUrl);
+  const linkedinUrl = $derived(settings.linkedinUrl);
   const githubLabel = $derived(githubUrl.replace(/^https?:\/\/(www\.)?/, ''));
   const linkedinLabel = $derived(linkedinUrl.replace(/^https?:\/\/(www\.)?/, ''));
 
@@ -35,7 +37,7 @@
 <SeoHead
   title="Contact · Trian Damai"
   description="Get in touch with Trian Damai, software engineer open to full-time roles, freelance projects and consulting."
-  image={data.settings.seoOgImage}
+  image={settings.seoOgImage}
 />
 
 <section>

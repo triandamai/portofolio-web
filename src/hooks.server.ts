@@ -18,5 +18,46 @@ export const handle: Handle = async ({ event, resolve }) => {
     const m = event.url.pathname.match(pattern);
     if (m) redirect(308, to(m));
   }
-  return resolve(event);
+
+  const response = await resolve(event);
+  const headers = new Headers(response.headers);
+  const { pathname, hostname } = event.url;
+
+  if (!headers.has('X-Content-Type-Options')) {
+    headers.set('X-Content-Type-Options', 'nosniff');
+  }
+  if (!headers.has('Referrer-Policy')) {
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
+  if (!headers.has('Permissions-Policy')) {
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  }
+
+  if (
+    hostname.endsWith('.workers.dev') ||
+    pathname.startsWith('/admin') ||
+    pathname === '/v1' ||
+    pathname.startsWith('/v1/')
+  ) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
+  const contentType = headers.get('content-type') || '';
+  if (
+    (event.request.method === 'GET' || event.request.method === 'HEAD') &&
+    response.status === 200 &&
+    contentType.includes('text/html') &&
+    !pathname.startsWith('/admin') &&
+    !pathname.startsWith('/api') &&
+    !event.locals.isAdmin &&
+    !headers.has('Cache-Control')
+  ) {
+    headers.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 };

@@ -24,6 +24,9 @@ export const actions: Actions = {
     const excerpt = String(data.get('excerpt') ?? '');
     const published = data.get('published') === 'true';
     const content = String(data.get('content') ?? '');
+    const titleId = String(data.get('titleId') ?? '');
+    const excerptId = String(data.get('excerptId') ?? '');
+    const contentId = String(data.get('contentId') ?? '');
 
     const tags = tagsRaw.split(',').map((t) => t.trim()).filter(Boolean);
 
@@ -36,7 +39,10 @@ export const actions: Actions = {
         tags,
         excerpt,
         published,
-        content
+        content,
+        titleId,
+        excerptId,
+        contentId
       });
 
       if (saved.slug !== params.slug) {
@@ -49,7 +55,7 @@ export const actions: Actions = {
       const message = err instanceof Error ? err.message : 'Failed to save post.';
       return fail(400, {
         error: message,
-        values: { title, slug, date, tags: tagsRaw, excerpt, published, content }
+        values: { title, slug, date, tags: tagsRaw, excerpt, published, content, titleId, excerptId, contentId }
       });
     }
   },

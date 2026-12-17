@@ -18,7 +18,10 @@
           tags: data.post.tags.join(', '),
           excerpt: data.post.excerpt,
           published: data.post.published,
-          content: data.post.content
+          content: data.post.content,
+          titleId: data.post.titleId ?? '',
+          excerptId: data.post.excerptId ?? '',
+          contentId: data.post.contentId ?? ''
         }
   );
 

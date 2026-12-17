@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 
 export const ADMIN_COOKIE = 'admin_session';
@@ -7,7 +8,7 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const DEV_FALLBACK_PASSWORD = 'admin';
 
 function isProd(): boolean {
-  return process.env.NODE_ENV === 'production';
+  return !dev;
 }
 
 export function isAdminConfigured(): boolean {

@@ -1,10 +1,11 @@
-import { listPosts } from '$lib/server/blog';
-import { getSiteSettings } from '$lib/server/portfolio';
+import { getBundledPosts } from '$lib/server/blog';
+import { getDefaultSiteSettings, toPublicSiteSettings } from '$lib/server/portfolio';
+import { isSupabaseConfigured } from '$lib/server/supabase';
 
-export async function load() {
-  const [posts, settings] = await Promise.all([listPosts(), getSiteSettings()]);
+export function load() {
   return {
-    aiPosts: posts,
-    settings
+    aiPosts: getBundledPosts(),
+    settings: toPublicSiteSettings(getDefaultSiteSettings()),
+    hasLiveBackend: isSupabaseConfigured()
   };
 }

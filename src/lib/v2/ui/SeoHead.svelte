@@ -4,15 +4,23 @@
   const SITE_ORIGIN = 'https://trian.space';
   const SITE_NAME = 'Trian Damai';
 
+  export interface AlternateLink {
+    hreflang: string;
+    href: string;
+  }
+
   type Props = {
     title: string;
     description: string;
     path?: string;
     image?: string;
     type?: 'website' | 'article';
+    locale?: string;
+    alternateLocales?: string[];
+    alternates?: AlternateLink[];
     publishedTime?: string;
     tags?: string[];
-    jsonLd?: Record<string, unknown>;
+    jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   };
 
   let {
@@ -21,13 +29,25 @@
     path,
     image = '/og-image.png',
     type = 'website',
+    locale = 'en_US',
+    alternateLocales = [],
+    alternates = [],
     publishedTime,
     tags = [],
     jsonLd
   }: Props = $props();
 
-  const resolvedPath = $derived(path ?? page.url.pathname ?? '/');
-  const canonicalUrl = $derived(`${SITE_ORIGIN}${resolvedPath === '/' ? '/' : resolvedPath.replace(/\/+$/, '')}`);
+  const resolvedPath = $derived.by(() => {
+    const raw = path ?? page.url.pathname ?? '/';
+    const qIdx = raw.indexOf('?');
+    const pathname = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+    const search = qIdx >= 0 ? raw.slice(qIdx) : '';
+    const cleanPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+    return `${cleanPath}${search}`;
+  });
+
+  const canonicalUrl = $derived(`${SITE_ORIGIN}${resolvedPath}`);
+
   const resolvedImage = $derived.by(() => {
     const raw = (image || '/og-image.png').trim();
     // Social crawlers cannot fetch base64 data URIs — fall back to /og-image.png
@@ -36,9 +56,13 @@
     return `${SITE_ORIGIN}${raw.startsWith('/') ? raw : `/${raw}`}`;
   });
 
-  const safeJsonLd = $derived(
-    jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
-  );
+  const isDefaultOgImage = $derived(resolvedImage.endsWith('/og-image.png'));
+
+  const jsonLdBlocks = $derived.by(() => {
+    if (!jsonLd) return [];
+    const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
+    return items.map((item) => JSON.stringify(item).replace(/</g, '\\u003c'));
+  });
 </script>
 
 <svelte:head>
@@ -46,16 +70,25 @@
   <meta name="description" content={description} />
   <link rel="canonical" href={canonicalUrl} />
 
+  {#each alternates as alt (alt.hreflang)}
+    <link rel="alternate" hreflang={alt.hreflang} href={alt.href.startsWith('http') ? alt.href : `${SITE_ORIGIN}${alt.href}`} />
+  {/each}
+
   <!-- Open Graph / URL Preview -->
   <meta property="og:type" content={type} />
   <meta property="og:site_name" content={SITE_NAME} />
-  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale" content={locale} />
+  {#each alternateLocales as altLoc (altLoc)}
+    <meta property="og:locale:alternate" content={altLoc} />
+  {/each}
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonicalUrl} />
   <meta property="og:image" content={resolvedImage} />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  {#if isDefaultOgImage}
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+  {/if}
   <meta property="og:image:alt" content={title} />
 
   {#if type === 'article' && publishedTime}
@@ -73,7 +106,7 @@
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={resolvedImage} />
 
-  {#if safeJsonLd}
-    {@html `<script type="application/ld+json">${safeJsonLd}</script>`}
-  {/if}
+  {#each jsonLdBlocks as block, i (i)}
+    {@html `<script type="application/ld+json">${block}</script>`}
+  {/each}
 </svelte:head>

@@ -21,7 +21,14 @@
 <Card href="/projects/{project.slug}" {variant} {radius} class="project {cls}">
   <div class="shot" class:tall class:big>
     {#if thumbType === 'image' && thumbUrl}
-      <img src={thumbUrl} alt="{project.title} preview" loading="lazy" />
+      <img
+        src={thumbUrl}
+        alt="{project.title} preview"
+        width={tall ? 600 : 800}
+        height={tall ? 800 : 500}
+        loading="lazy"
+        decoding="async"
+      />
     {:else if thumbType === 'live_url' && thumbUrl}
       <div class="live-wrap">
         <div class="placeholder"><Shape name="flower" size="34%" color="var(--hero-ink)" motion="spin" speed={30} /></div>

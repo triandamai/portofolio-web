@@ -1,6 +1,6 @@
-import { getSiteSettings } from '$lib/server/portfolio';
+import { getDefaultSiteSettings } from '$lib/server/portfolio';
 
-export async function load() {
-  const settings = await getSiteSettings();
+export function load() {
+  const settings = getDefaultSiteSettings();
   return { skillGroups: settings.skillGroups, languages: settings.languages };
 }

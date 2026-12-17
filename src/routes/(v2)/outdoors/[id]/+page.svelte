@@ -18,7 +18,28 @@
 <SeoHead
   title="{trail.name} · outdoors.log · Trian Damai"
   description={trail.description.slice(0, 155)}
+  path="/outdoors/{trail.id}"
+  type="article"
   image={trail.photos?.[0] || data.settings.seoOgImage}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: trail.name,
+      description: trail.description.slice(0, 155),
+      datePublished: /^\d{4}-\d{2}-\d{2}$/.test(trail.date) ? trail.date : `${trail.date.slice(0, 4)}-01-01`,
+      author: { '@type': 'Person', name: 'Trian Damai', url: 'https://trian.space' }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://trian.space/' },
+        { '@type': 'ListItem', position: 2, name: 'Outdoors', item: 'https://trian.space/outdoors' },
+        { '@type': 'ListItem', position: 3, name: trail.name, item: `https://trian.space/outdoors/${trail.id}` }
+      ]
+    }
+  ]}
 />
 
 <article>

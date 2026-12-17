@@ -3,10 +3,23 @@
   import HeroArt from '$lib/v2/sections/HeroArt.svelte';
   import ProjectCard from '$lib/v2/sections/ProjectCard.svelte';
   import { RESUMES } from '$lib/v2/content';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
   import type { ShapeName } from '$lib/v2/shapes';
   import type { SkillLevel } from '$lib/content/skills';
 
   let { data } = $props();
+
+  const settings = $derived(liveContent.settings ?? data.settings);
+  const featuredList = $derived.by(() => {
+    if (!liveContent.projects) return data.featuredList;
+    const featuredPool = liveContent.projects.filter((p) => p.featured);
+    return [...featuredPool, ...liveContent.projects.filter((p) => !p.featured)].slice(0, 4);
+  });
+  const projectCount = $derived(liveContent.projects?.length ?? data.projectCount);
+  const experience = $derived(liveContent.experiences ?? data.experience);
+  const skillGroups = $derived(settings.skillGroups);
+  const languages = $derived(settings.languages);
+  const posts = $derived(liveContent.posts ? liveContent.posts.slice(0, 3) : data.posts);
 
   type Filter = 'all' | SkillLevel;
   let level = $state<Filter>('all');
@@ -23,19 +36,28 @@
 </script>
 
 <SeoHead
-  title={data.settings.seoTitle}
-  description={data.settings.seoDescription}
-  image={data.settings.seoOgImage}
+  title={settings.seoTitle}
+  description={settings.seoDescription}
+  image={settings.seoOgImage}
   path="/"
-  jsonLd={{
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: 'Trian Damai',
-    url: 'https://trian.space',
-    email: `mailto:${data.settings.contactEmail}`,
-    jobTitle: 'Software Engineer',
-    sameAs: [data.settings.githubUrl, data.settings.linkedinUrl].filter(Boolean)
-  }}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: 'Trian Damai',
+      url: 'https://trian.space',
+      email: `mailto:${settings.contactEmail}`,
+      jobTitle: 'Software Engineer',
+      sameAs: [settings.githubUrl, settings.linkedinUrl].filter(Boolean)
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Trian Damai',
+      url: 'https://trian.space',
+      description: settings.seoDescription
+    }
+  ]}
 />
 
 <!-- Hero -->
@@ -72,21 +94,21 @@
 <section id="work" aria-labelledby="work-title">
   <SectionHeader id="work-title" file="projects/" title="Things I built and finished" />
   <div class="bento">
-    {#if data.featuredList[0]}
-      <ProjectCard project={data.featuredList[0]} big class="c-big" />
+    {#if featuredList[0]}
+      <ProjectCard project={featuredList[0]} big class="c-big" />
     {/if}
-    {#if data.featuredList[1]}
-      <ProjectCard project={data.featuredList[1]} tall maxTech={2} class="c-tall" />
+    {#if featuredList[1]}
+      <ProjectCard project={featuredList[1]} tall maxTech={2} class="c-tall" />
     {/if}
-    {#if data.featuredList[2]}
-      <ProjectCard project={data.featuredList[2]} variant="inverse" maxTech={3} class="c-half" />
+    {#if featuredList[2]}
+      <ProjectCard project={featuredList[2]} variant="inverse" maxTech={3} class="c-half" />
     {/if}
-    {#if data.featuredList[3]}
-      <ProjectCard project={data.featuredList[3]} radius="var(--r-xxl) var(--r-sm) var(--r-xxl) var(--r-xxl)" class="c-half" />
+    {#if featuredList[3]}
+      <ProjectCard project={featuredList[3]} radius="var(--r-xxl) var(--r-sm) var(--r-xxl) var(--r-xxl)" class="c-half" />
     {/if}
   </div>
   <div class="see-all">
-    <Button variant="tonal" size="md" trailingIcon="arrow_forward" href="/projects">See all {data.projectCount} projects</Button>
+    <Button variant="tonal" size="md" trailingIcon="arrow_forward" href="/projects">See all {projectCount} projects</Button>
   </div>
 </section>
 
@@ -95,7 +117,7 @@
   <SectionHeader id="exp-title" file="experience.json" title="Six years, mostly in regulated apps"
     description="Banks, insurance and social security: places where a crash becomes a support ticket from a million people." />
   <ol class="timeline">
-    {#each data.experience as job (job.company + job.period)}
+    {#each experience as job (job.company + job.period)}
       <li class="job">
         <span class="when">{shortPeriod(job.period)}</span>
         <div class="what">
@@ -121,7 +143,7 @@
     {/snippet}
   </SectionHeader>
   <div class="skill-grid">
-    {#each data.skillGroups as group, i (group.category)}
+    {#each skillGroups as group, i (group.category)}
       <div class="skill-group">
         <h3><Shape name={GROUP_SHAPES[i % GROUP_SHAPES.length]} size="28px" color="var(--primary)" />{group.category}</h3>
         <p>{group.description}</p>
@@ -136,14 +158,14 @@
     {/each}
   </div>
   <p class="legend"><span class="skill" data-l="daily"><span class="lv"></span>daily</span><span class="skill" data-l="proficient"><span class="lv"></span>proficient</span><span class="skill" data-l="exploring"><span class="lv"></span>exploring</span></p>
-  {#if data.languages?.length}
+  {#if languages?.length}
     <div class="lang-strip" aria-label="Systems and languages">
       <div class="lang-head">
         <Shape name="cookie9" size="24px" color="var(--secondary)" />
         <span>Languages & Systems</span>
       </div>
       <div class="lang-list">
-        {#each data.languages as lang (lang.name)}
+        {#each languages as lang (lang.name)}
           <div class="lang-pill" title={lang.note}>
             <strong>{lang.name}</strong>
             {#if lang.note}<span>{lang.note}</span>{/if}
@@ -161,7 +183,7 @@
     <div class="resume-cta"><SplitButton label={RESUMES[0].label} icon="download" href={RESUMES[0].href} items={RESUMES} menuLabel="Choose résumé version" target="_blank" /></div>
   </div>
   <List label="Latest writing">
-    {#each data.posts as post (post.slug)}
+    {#each posts as post (post.slug)}
       <ListItem headline={post.title} supporting="{post.date} · {post.tags.slice(0, 3).join(', ')}" icon="article" href="/blog/{post.slug}" />
     {/each}
     <ListItem headline="All writing" supporting="Browse all articles and notes" icon="edit_note" href="/blog" />
@@ -205,6 +227,10 @@
   .v { font-weight: 600; font-size: 17px; line-height: 1.3; margin-top: 4px; }
 
   section { display: flex; flex-direction: column; gap: 24px; scroll-margin-top: 24px; }
+  #experience, #skills, #writing {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 560px;
+  }
 
   /* Bento */
   .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }

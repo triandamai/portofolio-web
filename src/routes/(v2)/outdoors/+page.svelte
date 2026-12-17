@@ -2,13 +2,17 @@
   import { Card, Chip, Icon, SectionHeader, SeoHead } from '$lib/v2';
   import SummitChart from '$lib/v2/sections/SummitChart.svelte';
   import { meters } from '$lib/v2/outdoors';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
 
   let { data } = $props();
+
+  const settings = $derived(liveContent.settings ?? data.settings);
+  const trails = $derived(liveContent.trails ?? data.trails);
 
   // One peak per mountain: repeat climbs (Gede twice) share a summit.
   const peaks = $derived.by(() => {
     const seen = new Map<string, { id: string; name: string; meters: number }>();
-    for (const t of data.trails) {
+    for (const t of trails) {
       const m = meters(t);
       if (!m) continue;
       const key = t.name.replace(/ — .*/, '');
@@ -17,7 +21,7 @@
     return [...seen.values()];
   });
   const highest = $derived(peaks.reduce((a, b) => (b.meters > a.meters ? b : a), peaks[0]));
-  const years = $derived([...new Set(data.trails.map((t) => t.date))].sort());
+  const years = $derived([...new Set(trails.map((t) => t.date))].sort());
   const RADII = [
     'var(--r-xxl) var(--r-sm) var(--r-xl) var(--r-xl)',
     'var(--r-sm) var(--r-xl) var(--r-xl) var(--r-xxl)',
@@ -28,7 +32,7 @@
 <SeoHead
   title="Outdoors · Trian Damai"
   description="Trian Damai's trail log: volcano summits and rainforest treks across Java."
-  image={data.settings.seoOgImage}
+  image={settings.seoOgImage}
 />
 
 <section>
@@ -36,7 +40,7 @@
     description="When the screen gets too bright I go up a mountain. Every trip so far, from the first summit to the last." />
 
   <div class="summary">
-    <div class="stat"><span class="n">{data.trails.length}</span><span class="l">trips logged</span></div>
+    <div class="stat"><span class="n">{trails.length}</span><span class="l">trips logged</span></div>
     <div class="stat"><span class="n">{peaks.length}</span><span class="l">summits</span></div>
     {#if highest}<div class="stat"><span class="n">{highest.meters.toLocaleString('en-US')} m</span><span class="l">highest · {highest.name}</span></div>{/if}
     <div class="stat"><span class="n">{years[0]}–{years[years.length - 1]}</span><span class="l">on the trail</span></div>
@@ -48,7 +52,7 @@
   </div>
 
   <div class="trails">
-    {#each data.trails as trail, i (trail.id)}
+    {#each trails as trail, i (trail.id)}
       <Card href="/outdoors/{trail.id}" radius={RADII[i % RADII.length]} class="trail">
         <div class="top">
           <span class="date">{trail.date}</span>

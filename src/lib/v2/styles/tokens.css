@@ -43,7 +43,7 @@
   --grad: linear-gradient(118deg, var(--stop-1) 0%, var(--stop-2) 34%, var(--stop-3) 66%, var(--stop-4) 100%);
 
   /* ── Type ── */
-  --font-display: 'Google Sans Flex', 'Roboto Flex', system-ui, sans-serif;
+  --font-display: 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 

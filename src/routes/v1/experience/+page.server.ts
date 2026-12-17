@@ -1,4 +1,4 @@
-import { listExperiences } from '$lib/server/portfolio';
+import { getDefaultExperiences } from '$lib/server/portfolio';
 
 export interface ExperienceEntry {
   company: string;
@@ -8,8 +8,8 @@ export interface ExperienceEntry {
   highlights: string[];
 }
 
-export async function load() {
-  const entries = await listExperiences();
+export function load() {
+  const entries = getDefaultExperiences();
   const clean: ExperienceEntry[] = entries.map(({ company, role, period, location, highlights }) => ({
     company,
     role,

@@ -6,7 +6,7 @@
  * CSS can transition between their clip-path polygons.
  */
 
-export const SAMPLES = 120;
+export const SAMPLES = 64;
 
 const fns = {
   circle: () => 1,
@@ -43,7 +43,7 @@ export function radii(name: ShapeName): number[] {
 export function polygon(r: number[], rotation = 0): string {
   const pts = r.map((v, i) => {
     const a = (i / r.length) * Math.PI * 2 - Math.PI / 2 + rotation;
-    return `${(50 + 50 * v * Math.cos(a)).toFixed(2)}% ${(50 + 50 * v * Math.sin(a)).toFixed(2)}%`;
+    return `${(50 + 50 * v * Math.cos(a)).toFixed(1)}% ${(50 + 50 * v * Math.sin(a)).toFixed(1)}%`;
   });
   return `polygon(${pts.join(',')})`;
 }

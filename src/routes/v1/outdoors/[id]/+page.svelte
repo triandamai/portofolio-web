@@ -3,7 +3,7 @@
   import { autoplaySignal } from '$lib/stores/music';
 
   let { data } = $props();
-  const { trail } = data;
+  const trail = $derived(data.trail);
 
   const PHOTO_COUNT = 6;
 

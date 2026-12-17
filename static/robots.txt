@@ -1,5 +1,7 @@
-# allow crawling everything by default
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /v1
 
 Sitemap: https://trian.space/sitemap.xml

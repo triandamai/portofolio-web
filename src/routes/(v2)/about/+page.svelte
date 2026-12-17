@@ -1,14 +1,31 @@
 <script lang="ts">
   import { Button, Icon, Prose, SectionHeader, SeoHead, Shape, SplitButton } from '$lib/v2';
   import { RESUMES } from '$lib/v2/content';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
 
   let { data } = $props();
 
+  const settings = $derived(liveContent.settings ?? data.settings);
+  const current = $derived.by(() => {
+    const exp = liveContent.experiences;
+    if (!exp || exp.length === 0) return data.current;
+    const picked = exp.find((e) => /present/i.test(e.period)) ?? exp[0];
+    return { role: picked.role, company: picked.company };
+  });
+  const firstYear = $derived.by(() => {
+    const exp = liveContent.experiences;
+    if (!exp || exp.length === 0) return data.firstYear;
+    const years = exp
+      .map((e) => Number(e.period.match(/\d{4}/)?.[0] ?? NaN))
+      .filter((y) => Number.isFinite(y));
+    return years.length > 0 ? Math.min(...years) : data.firstYear;
+  });
+
   const facts = $derived([
-    { icon: 'work', k: 'now', v: `${data.current.role}, ${data.current.company}` },
+    { icon: 'work', k: 'now', v: `${current.role}, ${current.company}` },
     { icon: 'location_on', k: 'based in', v: 'Jakarta, Indonesia' },
     { icon: 'forest', k: 'from', v: 'A small village in East Kalimantan, Borneo' },
-    { icon: 'history', k: 'shipping since', v: String(data.firstYear) },
+    { icon: 'history', k: 'shipping since', v: String(firstYear) },
     { icon: 'bolt', k: 'learning', v: 'Rust' }
   ]);
 </script>
@@ -16,7 +33,7 @@
 <SeoHead
   title="About · Trian Damai"
   description="Trian Damai grew up in East Kalimantan, started with Android app mods, and now ships mobile apps, web platforms and backends from Jakarta."
-  image={data.settings.seoOgImage}
+  image={settings.seoOgImage}
 />
 
 <section>

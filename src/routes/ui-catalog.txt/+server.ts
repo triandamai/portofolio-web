@@ -3,7 +3,7 @@ import { RESUMES } from '$lib/v2/content';
 import { getSiteSettings } from '$lib/server/portfolio';
 
 export const GET: RequestHandler = async () => {
-  const settings = await getSiteSettings();
+  const settings = await getSiteSettings({ fallbackToDefaults: true });
   const primaryResume = RESUMES[0]?.href ?? '/resume/Trian_Damai_Resume_Software_Engineer.pdf';
   const contactEmail = settings.contactEmail;
 

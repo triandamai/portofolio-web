@@ -5,6 +5,9 @@ export interface Post {
   tags: string[];
   excerpt: string;
   published: boolean;
+  titleId?: string;
+  excerptId?: string;
+  hasIndonesian?: boolean;
 }
 
 export const POSTS: Post[] = [

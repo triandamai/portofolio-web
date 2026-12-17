@@ -260,7 +260,7 @@ export const THEMES: Theme[] = [
 const STORAGE_KEY = 'portfolio-theme';
 
 function createThemeStore() {
-  let themeId = $state('phantom');
+  let themeId = $state('phantom-light');
 
   function applyTheme(id: string) {
     const theme = THEMES.find(t => t.id === id);

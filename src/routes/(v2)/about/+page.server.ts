@@ -1,8 +1,8 @@
 import aboutMd from '$lib/content/about.md?raw';
-import { listExperiences } from '$lib/server/portfolio';
+import { getDefaultExperiences } from '$lib/server/portfolio';
 
-export async function load() {
-  const experience = await listExperiences();
+export function load() {
+  const experience = getDefaultExperiences();
   const content = aboutMd.replace(/ — or hit `Ctrl\+K` to jump anywhere\./, '.');
   const current = experience.find((e) => /present/i.test(e.period)) ?? experience[0] ?? {
     role: 'Software Engineer',

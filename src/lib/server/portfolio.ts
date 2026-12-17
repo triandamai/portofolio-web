@@ -22,6 +22,8 @@ import type {
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i;
 const MAX_DATA_IMAGE_CHARS = 750_000; // ~550 KB decoded
+const WORKERS_WRITE_ERROR =
+  'Local filesystem writes are unavailable on Cloudflare Workers. Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets.';
 
 const projectMarkdownModules = import.meta.glob<string>('$lib/content/projects/*.md', {
   eager: true,
@@ -43,15 +45,32 @@ export interface SeedBlogPost {
   excerpt: string;
   content: string;
   published: boolean;
+  titleId: string;
+  excerptId: string;
+  contentId: string;
 }
 
 export function getDefaultBlogPosts(): SeedBlogPost[] {
+  const idEntries = new Map<string, { titleId: string; excerptId: string; contentId: string }>();
+  for (const [path, raw] of Object.entries(blogMarkdownModules)) {
+    const idMatch = path.match(/\/([^/]+)\.id\.md$/);
+    if (!idMatch) continue;
+    const { meta, body } = parseFrontmatter(raw);
+    idEntries.set(idMatch[1], {
+      titleId: typeof meta.title === 'string' ? meta.title.trim() : '',
+      excerptId: typeof meta.excerpt === 'string' ? meta.excerpt.trim() : '',
+      contentId: body.trim()
+    });
+  }
+
   return Object.entries(blogMarkdownModules)
     .map(([path, raw]) => {
+      if (path.endsWith('.id.md')) return null;
       const match = path.match(/\/([^/]+)\.md$/);
       const slug = match ? match[1] : '';
       if (!slug || !isValidSlug(slug)) return null;
       const { meta, body } = parseFrontmatter(raw);
+      const idData = idEntries.get(slug);
       return {
         slug,
         title: typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : slug,
@@ -59,7 +78,10 @@ export function getDefaultBlogPosts(): SeedBlogPost[] {
         tags: Array.isArray(meta.tags) ? meta.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [],
         excerpt: typeof meta.excerpt === 'string' ? meta.excerpt.trim() : '',
         content: body.trim(),
-        published: typeof meta.published === 'boolean' ? meta.published : true
+        published: typeof meta.published === 'boolean' ? meta.published : true,
+        titleId: idData?.titleId ?? '',
+        excerptId: idData?.excerptId ?? '',
+        contentId: idData?.contentId ?? ''
       };
     })
     .filter((x): x is SeedBlogPost => x !== null);
@@ -130,9 +152,9 @@ function getDataDir(): string {
 }
 
 function readLocalJson<T>(filename: string): T | null {
-  const path = join(getDataDir(), filename);
-  if (!existsSync(path)) return null;
   try {
+    const path = join(getDataDir(), filename);
+    if (!existsSync(path)) return null;
     return JSON.parse(readFileSync(path, 'utf-8')) as T;
   } catch {
     return null;
@@ -140,12 +162,16 @@ function readLocalJson<T>(filename: string): T | null {
 }
 
 function writeLocalJson<T>(filename: string, data: T): void {
-  const dir = getDataDir();
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  const target = join(dir, filename);
-  const tmp = join(dir, `.${filename}.${Date.now()}.tmp`);
-  writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
-  renameSync(tmp, target);
+  try {
+    const dir = getDataDir();
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const target = join(dir, filename);
+    const tmp = join(dir, `.${filename}.${Date.now()}.tmp`);
+    writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
+    renameSync(tmp, target);
+  } catch {
+    throw new Error(WORKERS_WRITE_ERROR);
+  }
 }
 
 // ============================================================================
@@ -178,14 +204,28 @@ export function getDefaultSiteSettings(): SiteSettings {
   };
 }
 
+export function toPublicSiteSettings(settings: SiteSettings): SiteSettings {
+  return {
+    ...settings,
+    aiSystemPrompt: ''
+  };
+}
+
+export function toProjectSummary(project: ManagedProject): ManagedProject {
+  return {
+    ...project,
+    content: ''
+  };
+}
+
 export function getDefaultProjects(): ManagedProject[] {
   return PROJECTS.map((p, index) => {
     const cover = COVERS[p.slug] ?? '';
     return {
       ...p,
       content: getDefaultProjectBody(p.slug),
-      thumbnailType: cover ? 'image' : p.demo ? 'live_url' : 'none',
-      thumbnailUrl: cover || p.demo || '',
+      thumbnailType: cover ? 'image' : 'none',
+      thumbnailUrl: cover,
       sortOrder: index
     };
   });
@@ -353,21 +393,26 @@ function rowToExperience(row: Record<string, unknown>): ManagedExperience {
 // 1. Site Settings API
 // ============================================================================
 
-export async function getSiteSettings(): Promise<SiteSettings> {
+export async function getSiteSettings(options: { fallbackToDefaults?: boolean } = {}): Promise<SiteSettings> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('*')
-      .eq('id', 'default')
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
 
-    if (error) {
-      if (isMissingTableError(error)) return getDefaultSiteSettings();
-      throw new Error(`Failed to load site settings: ${error.message}`);
+      if (error) {
+        if (isMissingTableError(error) || options.fallbackToDefaults) return getDefaultSiteSettings();
+        throw new Error(`Failed to load site settings: ${error.message}`);
+      }
+      if (!data) return getDefaultSiteSettings();
+      return normalizeSiteSettings(data as Record<string, unknown>);
+    } catch (err) {
+      if (options.fallbackToDefaults) return getDefaultSiteSettings();
+      throw err;
     }
-    if (!data) return getDefaultSiteSettings();
-    return normalizeSiteSettings(data as Record<string, unknown>);
   }
 
   const local = readLocalJson<Record<string, unknown>>('settings.json');
@@ -414,43 +459,48 @@ export async function saveSiteSettings(input: Partial<SiteSettings>): Promise<Si
 // 2. Projects API
 // ============================================================================
 
-export async function listProjects(): Promise<ManagedProject[]> {
+export async function listProjects(options: { fallbackToDefaults?: boolean } = {}): Promise<ManagedProject[]> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('year', { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('year', { ascending: false });
 
-    if (error) {
-      if (isMissingTableError(error)) return getDefaultProjects();
-      throw new Error(`Failed to load projects: ${error.message}`);
+      if (error) {
+        if (isMissingTableError(error) || options.fallbackToDefaults) return getDefaultProjects();
+        throw new Error(`Failed to load projects: ${error.message}`);
+      }
+
+      if (!data || data.length === 0) {
+        const defaults = getDefaultProjects();
+        await supabase.from('projects').upsert(
+          defaults.map((p) => ({
+            slug: p.slug,
+            title: p.title,
+            description: p.description,
+            content: p.content,
+            tech: p.tech,
+            repo: p.repo,
+            demo: p.demo,
+            year: p.year,
+            featured: p.featured,
+            thumbnail_type: p.thumbnailType,
+            thumbnail_url: p.thumbnailUrl,
+            sort_order: p.sortOrder
+          })),
+          { onConflict: 'slug', ignoreDuplicates: true }
+        );
+        return defaults;
+      }
+
+      return data.map((r) => rowToProject(r as Record<string, unknown>));
+    } catch (err) {
+      if (options.fallbackToDefaults) return getDefaultProjects();
+      throw err;
     }
-
-    if (!data || data.length === 0) {
-      const defaults = getDefaultProjects();
-      await supabase.from('projects').upsert(
-        defaults.map((p) => ({
-          slug: p.slug,
-          title: p.title,
-          description: p.description,
-          content: p.content,
-          tech: p.tech,
-          repo: p.repo,
-          demo: p.demo,
-          year: p.year,
-          featured: p.featured,
-          thumbnail_type: p.thumbnailType,
-          thumbnail_url: p.thumbnailUrl,
-          sort_order: p.sortOrder
-        })),
-        { onConflict: 'slug', ignoreDuplicates: true }
-      );
-      return defaults;
-    }
-
-    return data.map((r) => rowToProject(r as Record<string, unknown>));
   }
 
   const local = readLocalJson<Record<string, unknown>[]>('projects.json');
@@ -592,42 +642,47 @@ export async function deleteProject(slug: string): Promise<boolean> {
 // 3. Outdoors / Trails API
 // ============================================================================
 
-export async function listTrails(): Promise<ManagedTrail[]> {
+export async function listTrails(options: { fallbackToDefaults?: boolean } = {}): Promise<ManagedTrail[]> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
-      .from('trails')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('date', { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from('trails')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('date', { ascending: false });
 
-    if (error) {
-      if (isMissingTableError(error)) return getDefaultTrails();
-      throw new Error(`Failed to load trails: ${error.message}`);
+      if (error) {
+        if (isMissingTableError(error) || options.fallbackToDefaults) return getDefaultTrails();
+        throw new Error(`Failed to load trails: ${error.message}`);
+      }
+
+      if (!data || data.length === 0) {
+        const defaults = getDefaultTrails();
+        await supabase.from('trails').upsert(
+          defaults.map((t) => ({
+            id: t.id,
+            name: t.name,
+            location: t.location,
+            region: t.region,
+            elevation: t.elevation ?? '',
+            distance: t.distance ?? '',
+            date: t.date,
+            description: t.description,
+            tags: t.tags,
+            photos: t.photos,
+            sort_order: t.sortOrder
+          })),
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+        return defaults;
+      }
+
+      return data.map((r) => rowToTrail(r as Record<string, unknown>));
+    } catch (err) {
+      if (options.fallbackToDefaults) return getDefaultTrails();
+      throw err;
     }
-
-    if (!data || data.length === 0) {
-      const defaults = getDefaultTrails();
-      await supabase.from('trails').upsert(
-        defaults.map((t) => ({
-          id: t.id,
-          name: t.name,
-          location: t.location,
-          region: t.region,
-          elevation: t.elevation ?? '',
-          distance: t.distance ?? '',
-          date: t.date,
-          description: t.description,
-          tags: t.tags,
-          photos: t.photos,
-          sort_order: t.sortOrder
-        })),
-        { onConflict: 'id', ignoreDuplicates: true }
-      );
-      return defaults;
-    }
-
-    return data.map((r) => rowToTrail(r as Record<string, unknown>));
   }
 
   const local = readLocalJson<Record<string, unknown>[]>('trails.json');
@@ -746,37 +801,42 @@ export async function deleteTrail(id: string): Promise<boolean> {
 // 4. Work Experience API
 // ============================================================================
 
-export async function listExperiences(): Promise<ManagedExperience[]> {
+export async function listExperiences(options: { fallbackToDefaults?: boolean } = {}): Promise<ManagedExperience[]> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
-      .from('experiences')
-      .select('*')
-      .order('sort_order', { ascending: true });
+    try {
+      const { data, error } = await supabase
+        .from('experiences')
+        .select('*')
+        .order('sort_order', { ascending: true });
 
-    if (error) {
-      if (isMissingTableError(error)) return getDefaultExperiences();
-      throw new Error(`Failed to load experiences: ${error.message}`);
+      if (error) {
+        if (isMissingTableError(error) || options.fallbackToDefaults) return getDefaultExperiences();
+        throw new Error(`Failed to load experiences: ${error.message}`);
+      }
+
+      if (!data || data.length === 0) {
+        const defaults = getDefaultExperiences();
+        await supabase.from('experiences').upsert(
+          defaults.map((e) => ({
+            id: e.id,
+            company: e.company,
+            role: e.role,
+            period: e.period,
+            location: e.location,
+            highlights: e.highlights,
+            sort_order: e.sortOrder
+          })),
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+        return defaults;
+      }
+
+      return data.map((r) => rowToExperience(r as Record<string, unknown>));
+    } catch (err) {
+      if (options.fallbackToDefaults) return getDefaultExperiences();
+      throw err;
     }
-
-    if (!data || data.length === 0) {
-      const defaults = getDefaultExperiences();
-      await supabase.from('experiences').upsert(
-        defaults.map((e) => ({
-          id: e.id,
-          company: e.company,
-          role: e.role,
-          period: e.period,
-          location: e.location,
-          highlights: e.highlights,
-          sort_order: e.sortOrder
-        })),
-        { onConflict: 'id', ignoreDuplicates: true }
-      );
-      return defaults;
-    }
-
-    return data.map((r) => rowToExperience(r as Record<string, unknown>));
   }
 
   const local = readLocalJson<Record<string, unknown>[]>('experiences.json');
@@ -987,7 +1047,10 @@ export async function seedPortfolioData(options: { overwrite?: boolean } = {}): 
           tags: b.tags,
           excerpt: b.excerpt,
           content: b.content,
-          published: b.published
+          published: b.published,
+          title_id: b.titleId,
+          excerpt_id: b.excerptId,
+          content_id: b.contentId
         })),
         upsertOpts('slug')
       );

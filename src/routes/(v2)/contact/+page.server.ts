@@ -1,5 +1,4 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import contactMd from '$lib/content/contact.md?raw';
 
 /** Pull the plain bullet list under a "## heading" out of contact.md. */
 function listUnder(md: string, heading: string): string[] {
@@ -17,10 +16,9 @@ function paragraphUnder(md: string, heading: string): string {
 }
 
 export function load() {
-  const md = readFileSync(join(process.cwd(), 'src/lib/content/contact.md'), 'utf-8');
   return {
-    intro: md.split('\n').find((l) => l.trim() && !l.startsWith('#')) ?? '',
-    openTo: listUnder(md, "What I'm open to"),
-    responseTime: paragraphUnder(md, 'Response time')
+    intro: contactMd.split('\n').find((l) => l.trim() && !l.startsWith('#')) ?? '',
+    openTo: listUnder(contactMd, "What I'm open to"),
+    responseTime: paragraphUnder(contactMd, 'Response time')
   };
 }

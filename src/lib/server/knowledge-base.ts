@@ -6,11 +6,11 @@ import { getSiteSettings, listExperiences, listProjects, listTrails } from '$lib
 export async function buildKnowledgeBaseResponse(origin: string): Promise<Response> {
   const safeOrigin = origin || 'https://trian.space';
   const [settings, posts, projects, experience, trails] = await Promise.all([
-    getSiteSettings(),
-    listPosts(),
-    listProjects(),
-    listExperiences(),
-    listTrails()
+    getSiteSettings({ fallbackToDefaults: true }),
+    listPosts({ fallbackToDefaults: true }),
+    listProjects({ fallbackToDefaults: true }),
+    listExperiences({ fallbackToDefaults: true }),
+    listTrails({ fallbackToDefaults: true })
   ]);
 
   const sections: string[] = [];

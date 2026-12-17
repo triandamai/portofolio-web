@@ -9,6 +9,9 @@ export interface BlogPostRow {
   excerpt: string;
   content: string;
   published: boolean;
+  title_id?: string;
+  excerpt_id?: string;
+  content_id?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -31,6 +34,18 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(env.SUPABASE_URL?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
+const SUPABASE_TIMEOUT_MS = 4000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const timeoutSignal = AbortSignal.timeout(SUPABASE_TIMEOUT_MS);
+  const signal =
+    init?.signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([init.signal, timeoutSignal])
+      : init?.signal ?? timeoutSignal;
+
+  return fetch(input, { ...init, signal });
+};
+
 /**
  * Returns a server-only Supabase client authenticated with the service role key.
  * Returns null when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not configured.
@@ -50,6 +65,9 @@ export function getSupabaseClient(): SupabaseClient | null {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false
+    },
+    global: {
+      fetch: fetchWithTimeout
     }
   });
   cachedKey = cacheId;

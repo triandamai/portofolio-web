@@ -1,16 +1,48 @@
-import type { BundledLanguage, BundledTheme, HighlighterGeneric } from 'shiki';
+import type { HighlighterCore } from 'shiki/core';
+import { createHighlighterCore } from 'shiki/core';
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import tokyoNight from '@shikijs/themes/tokyo-night';
+import langTypescript from '@shikijs/langs/typescript';
+import langJavascript from '@shikijs/langs/javascript';
+import langSvelte from '@shikijs/langs/svelte';
+import langJson from '@shikijs/langs/json';
+import langMarkdown from '@shikijs/langs/markdown';
+import langBash from '@shikijs/langs/bash';
+import langRust from '@shikijs/langs/rust';
+import langKotlin from '@shikijs/langs/kotlin';
+import langJava from '@shikijs/langs/java';
+import langHtml from '@shikijs/langs/html';
+import langCss from '@shikijs/langs/css';
 
 const THEME = 'tokyo-night';
-const LANGS = ['typescript', 'javascript', 'svelte', 'json', 'markdown', 'bash', 'rust', 'kotlin', 'java', 'html', 'css'];
+const LANGS = ['typescript', 'javascript', 'svelte', 'json', 'markdown', 'bash', 'rust', 'kotlin', 'java', 'html', 'css'] as const;
 
-let highlighter: HighlighterGeneric<BundledLanguage, BundledTheme> | null = null;
+let highlighterPromise: Promise<HighlighterCore> | null = null;
 
-async function getHighlighter() {
-  if (!highlighter) {
-    const { createHighlighter } = await import('shiki');
-    highlighter = await createHighlighter({ themes: [THEME], langs: LANGS });
+function getHighlighter(): Promise<HighlighterCore> {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighterCore({
+      themes: [tokyoNight],
+      langs: [
+        langTypescript,
+        langJavascript,
+        langSvelte,
+        langJson,
+        langMarkdown,
+        langBash,
+        langRust,
+        langKotlin,
+        langJava,
+        langHtml,
+        langCss
+      ],
+      engine: createJavaScriptRegexEngine()
+    }).catch((err) => {
+      highlighterPromise = null;
+      throw err;
+    });
   }
-  return highlighter;
+  return highlighterPromise;
 }
 
 function escHtml(s: string): string {
@@ -19,8 +51,8 @@ function escHtml(s: string): string {
 
 export async function highlight(code: string, lang: string): Promise<string> {
   const hl = await getHighlighter();
-  const useLang = LANGS.includes(lang) ? lang : 'typescript';
-  return hl.codeToHtml(code, { lang: useLang as BundledLanguage, theme: THEME });
+  const useLang = LANGS.includes(lang as (typeof LANGS)[number]) ? lang : 'typescript';
+  return hl.codeToHtml(code, { lang: useLang, theme: THEME });
 }
 
 export async function processCodeBlocks(md: string): Promise<string> {
@@ -31,8 +63,8 @@ export async function processCodeBlocks(md: string): Promise<string> {
     const trimmed = code.trimEnd();
     const header = `<div class="code-block__header"><span class="code-block__lang">${lang || 'text'}</span></div>`;
 
-    if (lang && loaded.includes(lang as BundledLanguage)) {
-      const inner = hl.codeToHtml(trimmed, { lang: lang as BundledLanguage, theme: THEME });
+    if (lang && loaded.includes(lang)) {
+      const inner = hl.codeToHtml(trimmed, { lang, theme: THEME });
       return `<div class="code-block">${header}${inner}</div>`;
     }
 

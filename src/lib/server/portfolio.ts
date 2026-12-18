@@ -559,8 +559,6 @@ export async function saveProject(input: SaveProjectInput): Promise<ManagedProje
       : 'none';
   const demo = sanitizeWebUrl(input.demo);
   const repo = sanitizeWebUrl(input.repo);
-  const rawThumb = input.thumbnailUrl.trim() || (thumbnailType === 'live_url' ? demo : '');
-  const thumbnailUrl = sanitizeThumbnailUrl(rawThumb, thumbnailType);
 
   const existingAll = await listProjects();
   const isRename = Boolean(input.originalSlug && input.originalSlug !== slug);
@@ -569,6 +567,14 @@ export async function saveProject(input: SaveProjectInput): Promise<ManagedProje
   }
 
   const prev = existingAll.find((p) => p.slug === (input.originalSlug || slug));
+  const incomingThumb = input.thumbnailUrl.trim();
+  const rawThumb =
+    thumbnailType === 'live_url'
+      ? !incomingThumb || (prev?.demo && incomingThumb === prev.demo && demo && demo !== prev.demo)
+        ? demo
+        : incomingThumb
+      : incomingThumb;
+  const thumbnailUrl = sanitizeThumbnailUrl(rawThumb, thumbnailType);
   const saved: ManagedProject = {
     slug,
     title,

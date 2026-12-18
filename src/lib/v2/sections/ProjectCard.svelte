@@ -14,7 +14,13 @@
     return COVERS[project.slug] ? 'image' : 'none';
   });
 
-  const thumbUrl = $derived(project.thumbnailUrl || COVERS[project.slug] || (thumbType === 'live_url' ? project.demo : ''));
+  const thumbUrl = $derived(
+    thumbType === 'live_url'
+      ? project.thumbnailUrl || project.demo
+      : thumbType === 'image'
+        ? project.thumbnailUrl || COVERS[project.slug] || ''
+        : ''
+  );
   const host = $derived(projectHost(project));
 </script>
 

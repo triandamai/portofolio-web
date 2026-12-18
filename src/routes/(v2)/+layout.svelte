@@ -88,7 +88,7 @@
       defaultTheme: data.settings.defaultTheme,
       defaultScheme: data.settings.defaultScheme
     });
-    liveContent.hydrate(data.hasLiveBackend);
+    liveContent.hydrate(data.hasLiveBackend, { force: data.isAdmin });
     return cleanup;
   });
 

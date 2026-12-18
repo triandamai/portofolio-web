@@ -1,14 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { getDefaultTrails, listTrails } from '$lib/server/portfolio';
-import { isSupabaseConfigured } from '$lib/server/supabase';
+import { listTrails } from '$lib/server/portfolio';
 
 export async function load({ params }) {
-  let trails = getDefaultTrails();
-  let index = trails.findIndex((t) => t.id === params.id);
-  if (index === -1 && isSupabaseConfigured()) {
-    trails = await listTrails({ fallbackToDefaults: true });
-    index = trails.findIndex((t) => t.id === params.id);
-  }
+  const trails = await listTrails({ fallbackToDefaults: true });
+  const index = trails.findIndex((t) => t.id === params.id);
   if (index === -1) error(404, 'Trail not found');
   return {
     trail: trails[index],

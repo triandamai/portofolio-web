@@ -1,15 +1,10 @@
 import { error } from '@sveltejs/kit';
-import { getDefaultProjects, listProjects } from '$lib/server/portfolio';
-import { isSupabaseConfigured } from '$lib/server/supabase';
+import { listProjects } from '$lib/server/portfolio';
 import { processCodeBlocks } from '$lib/utils/highlight';
 
 export async function load({ params }) {
-  let projects = getDefaultProjects();
-  let index = projects.findIndex((p) => p.slug === params.slug);
-  if (index === -1 && isSupabaseConfigured()) {
-    projects = await listProjects({ fallbackToDefaults: true });
-    index = projects.findIndex((p) => p.slug === params.slug);
-  }
+  const projects = await listProjects({ fallbackToDefaults: true });
+  const index = projects.findIndex((p) => p.slug === params.slug);
   if (index === -1) error(404, `Project "${params.slug}" not found`);
 
   const project = projects[index];

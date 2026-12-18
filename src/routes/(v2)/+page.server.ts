@@ -1,14 +1,11 @@
-import { getBundledPosts } from '$lib/server/blog';
-import {
-  getDefaultExperiences,
-  getDefaultProjects,
-  toProjectSummary
-} from '$lib/server/portfolio';
+import { listExperiences, listProjects, toProjectSummary } from '$lib/server/portfolio';
 
-export function load() {
-  const projects = getDefaultProjects();
-  const experience = getDefaultExperiences();
-  const posts = getBundledPosts();
+export async function load({ parent }) {
+  const [projects, experience, { aiPosts }] = await Promise.all([
+    listProjects({ fallbackToDefaults: true }),
+    listExperiences({ fallbackToDefaults: true }),
+    parent()
+  ]);
 
   const featuredPool = projects.filter((p) => p.featured);
   const picked = [...featuredPool, ...projects.filter((p) => !p.featured)]
@@ -19,6 +16,6 @@ export function load() {
     featuredList: picked,
     projectCount: projects.length,
     experience,
-    posts: posts.slice(0, 3)
+    posts: aiPosts.slice(0, 3)
   };
 }

@@ -1,5 +1,4 @@
-import { getBundledPosts } from '$lib/server/blog';
-
-export function load() {
-  return { posts: getBundledPosts() };
+export async function load({ parent }) {
+  const { aiPosts } = await parent();
+  return { posts: aiPosts };
 }

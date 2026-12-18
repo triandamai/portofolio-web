@@ -1,13 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { getBundledPost, getPost } from '$lib/server/blog';
-import { isSupabaseConfigured } from '$lib/server/supabase';
+import { getPost } from '$lib/server/blog';
 import { processCodeBlocks } from '$lib/utils/highlight';
 
 export async function load({ params, locals, url }) {
-  let post = getBundledPost(params.slug, { includeDrafts: locals.isAdmin });
-  if (!post && isSupabaseConfigured()) {
-    post = await getPost(params.slug, { includeDrafts: locals.isAdmin, fallbackToDefaults: true });
-  }
+  const post = await getPost(params.slug, {
+    includeDrafts: locals.isAdmin,
+    fallbackToDefaults: true
+  });
   if (!post) error(404, `Post "${params.slug}" not found`);
 
   const [content, contentId] = await Promise.all([

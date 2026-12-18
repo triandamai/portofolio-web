@@ -36,6 +36,7 @@
   let techDraft = $state('');
   let repo = $state('');
   let demo = $state('');
+  let lastSyncedDemo = $state('');
   let year = $state(new Date().getFullYear());
   let featured = $state(true);
   let thumbnailType = $state<ThumbnailType>('image');
@@ -62,6 +63,7 @@
     techDraft = '';
     repo = initial.repo;
     demo = initial.demo;
+    lastSyncedDemo = initial.demo;
     year = initial.year;
     featured = initial.featured;
     thumbnailType = initial.thumbnailType;
@@ -343,7 +345,20 @@
           <span>Live URL</span>
         </label>
         <div class="prop-val">
-          <input id="proj-demo" name="demo" type="url" class="prop-input mono" bind:value={demo} placeholder="https://..." />
+          <input
+            id="proj-demo"
+            name="demo"
+            type="url"
+            class="prop-input mono"
+            bind:value={demo}
+            oninput={() => {
+              if (thumbnailType === 'live_url' && (!thumbnailUrl || thumbnailUrl === lastSyncedDemo)) {
+                thumbnailUrl = demo;
+              }
+              lastSyncedDemo = demo;
+            }}
+            placeholder="https://..."
+          />
         </div>
       </div>
 

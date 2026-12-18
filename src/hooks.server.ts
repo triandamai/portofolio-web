@@ -49,10 +49,14 @@ export const handle: Handle = async ({ event, resolve }) => {
     contentType.includes('text/html') &&
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/api') &&
-    !event.locals.isAdmin &&
     !headers.has('Cache-Control')
   ) {
-    headers.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
+    if (event.locals.isAdmin) {
+      headers.set('Cache-Control', 'private, no-store');
+    } else {
+      headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      headers.set('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    }
   }
 
   return new Response(response.body, {

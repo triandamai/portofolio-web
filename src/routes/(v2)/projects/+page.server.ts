@@ -1,5 +1,6 @@
-import { getDefaultProjects, toProjectSummary } from '$lib/server/portfolio';
+import { listProjects, toProjectSummary } from '$lib/server/portfolio';
 
-export function load() {
-  return { projects: getDefaultProjects().map(toProjectSummary) };
+export async function load() {
+  const projects = await listProjects({ fallbackToDefaults: true });
+  return { projects: projects.map(toProjectSummary) };
 }

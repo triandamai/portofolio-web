@@ -51,7 +51,15 @@ export const actions: Actions = {
       if (saved.slug !== params.slug) {
         redirect(303, `/admin/projects/${saved.slug}?saved=1`);
       }
-      return { saved: true, values };
+      return {
+        saved: true,
+        values: {
+          ...values,
+          demo: saved.demo,
+          repo: saved.repo,
+          thumbnailUrl: saved.thumbnailUrl
+        }
+      };
     } catch (err) {
       if (err && typeof err === 'object' && 'status' in err && 'location' in err) throw err;
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to save project.', values });

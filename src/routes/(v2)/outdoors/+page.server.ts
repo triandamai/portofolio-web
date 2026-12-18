@@ -1,5 +1,5 @@
-import { getDefaultTrails } from '$lib/server/portfolio';
+import { listTrails } from '$lib/server/portfolio';
 
-export function load() {
-  return { trails: getDefaultTrails() };
+export async function load() {
+  return { trails: await listTrails({ fallbackToDefaults: true }) };
 }

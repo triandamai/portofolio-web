@@ -11,7 +11,7 @@ import {
 } from '$lib/server/portfolio';
 import { isSupabaseConfigured } from '$lib/server/supabase';
 
-export const GET: RequestHandler = async () => {
+export const GET: RequestHandler = async ({ locals }) => {
   if (!isSupabaseConfigured()) {
     return json({ live: false });
   }
@@ -24,6 +24,13 @@ export const GET: RequestHandler = async () => {
     listPosts({ fallbackToDefaults: true })
   ]);
 
+  const headers: Record<string, string> = locals.isAdmin
+    ? { 'Cache-Control': 'private, no-store' }
+    : {
+        'Cache-Control': 'public, max-age=0, must-revalidate',
+        'CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120'
+      };
+
   return json(
     {
       live: true,
@@ -33,10 +40,6 @@ export const GET: RequestHandler = async () => {
       trails,
       posts
     },
-    {
-      headers: {
-        'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
-      }
-    }
+    { headers }
   );
 };

@@ -27,6 +27,21 @@ export interface AnalyticsEventRow {
   created_at?: string;
 }
 
+export interface ShipyardMetricRow {
+  id: string;
+  install_id: string;
+  install_type: 'fresh_install' | 'reinstall' | 'worker_install';
+  status: 'started' | 'succeeded' | 'failed';
+  version: string | null;
+  os_id: string | null;
+  os_version: string | null;
+  arch: string | null;
+  step: string | null;
+  exit_code: number | null;
+  error_message: string | null;
+  created_at: string;
+}
+
 let cachedClient: SupabaseClient | null = null;
 let cachedKey = '';
 

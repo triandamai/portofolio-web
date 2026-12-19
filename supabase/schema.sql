@@ -173,3 +173,37 @@ create or replace trigger trg_experiences_updated_at
   for each row execute function public.set_updated_at();
 
 alter table public.experiences enable row level security;
+
+-- ============================================================================
+-- 7. Shipyard Install Metrics
+-- ============================================================================
+create table if not exists public.shipyard_metrics (
+  id uuid primary key default gen_random_uuid(),
+  install_id text not null check (char_length(install_id) between 1 and 64),
+  install_type text not null check (install_type in ('fresh_install', 'reinstall', 'worker_install')),
+  status text not null check (status in ('started', 'succeeded', 'failed')),
+  version text check (version is null or char_length(version) <= 64),
+  os_id text check (os_id is null or char_length(os_id) <= 64),
+  os_version text check (os_version is null or char_length(os_version) <= 64),
+  arch text check (arch is null or char_length(arch) <= 64),
+  step text check (step is null or char_length(step) <= 128),
+  exit_code integer,
+  error_message text check (error_message is null or char_length(error_message) <= 512),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_shipyard_metrics_created_at
+  on public.shipyard_metrics (created_at desc);
+
+create index if not exists idx_shipyard_metrics_type_status_created
+  on public.shipyard_metrics (install_type, status, created_at desc);
+
+create index if not exists idx_shipyard_metrics_install_id
+  on public.shipyard_metrics (install_id);
+
+create index if not exists idx_shipyard_metrics_failed_step
+  on public.shipyard_metrics (step, created_at desc)
+  where status = 'failed';
+
+-- Lock down direct client access; SvelteKit server uses SUPABASE_SERVICE_ROLE_KEY
+alter table public.shipyard_metrics enable row level security;

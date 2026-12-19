@@ -21,6 +21,7 @@
 
   const NAV: NavItem[] = [
     { href: '/admin', label: 'Analytics', icon: 'monitoring' },
+    { href: '/admin/shipyard', label: 'Shipyard', icon: 'rocket_launch', match: ['/admin/shipyard'] },
     { href: '/admin/projects', label: 'Work', icon: 'deployed_code', match: ['/admin/projects'] },
     { href: '/admin/experience', label: 'Experience', icon: 'work_history', match: ['/admin/experience'] },
     { href: '/admin/outdoors', label: 'Outdoors', icon: 'landscape', match: ['/admin/outdoors'] },
@@ -185,6 +186,21 @@
     .shell { grid-template-columns: minmax(0, 1fr); }
     .rail-wrap { display: none; }
     .bar-wrap { display: block; }
+    .bar-wrap :global(.bar) {
+      overflow-x: auto;
+      justify-content: flex-start;
+      gap: 2px;
+      scrollbar-width: none;
+    }
+    .bar-wrap :global(.bar::-webkit-scrollbar) { display: none; }
+    .bar-wrap :global(.bar .item) {
+      flex: 0 0 auto;
+      min-width: 60px;
+      font-size: 11px;
+    }
+    .bar-wrap :global(.bar .ind) {
+      width: 44px;
+    }
     .mobile-logout { display: block; }
     .column { gap: 28px; padding-inline: 16px; padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
     .picker-full { display: none; }

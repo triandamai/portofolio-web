@@ -3,7 +3,7 @@
   import Card from '../ui/Card.svelte';
   import Chip from '../ui/Chip.svelte';
   import Shape from '../ui/Shape.svelte';
-  import { COVERS, projectHost } from '../content';
+  import { COVERS, livePreviewImageUrl, projectHost } from '../content';
 
   type Props = { project: ProjectMeta; variant?: 'filled' | 'inverse'; radius?: string; tall?: boolean; big?: boolean; maxTech?: number; class?: string };
   let { project, variant = 'filled', radius, tall = false, big = false, maxTech = 4, class: cls = '' }: Props = $props();
@@ -14,41 +14,63 @@
     return COVERS[project.slug] ? 'image' : 'none';
   });
 
-  const thumbUrl = $derived(
+  const rawThumbUrl = $derived(
     thumbType === 'live_url'
       ? project.thumbnailUrl || project.demo
       : thumbType === 'image'
         ? project.thumbnailUrl || COVERS[project.slug] || ''
         : ''
   );
+
+  const primarySrc = $derived(
+    thumbType === 'live_url' ? livePreviewImageUrl(rawThumbUrl, { tall }) : rawThumbUrl
+  );
+  const fallbackCover = $derived(COVERS[project.slug] || '');
+
+  let failedStage = $state<0 | 1 | 2>(0);
+
+  $effect(() => {
+    void primarySrc;
+    void fallbackCover;
+    failedStage = 0;
+  });
+
+  const activeSrc = $derived.by(() => {
+    if (failedStage === 0 && primarySrc) return primarySrc;
+    if (failedStage <= 1 && fallbackCover && fallbackCover !== primarySrc) return fallbackCover;
+    return '';
+  });
+
+  function handleImgError() {
+    if (failedStage === 0 && fallbackCover && fallbackCover !== primarySrc) {
+      failedStage = 1;
+    } else {
+      failedStage = 2;
+    }
+  }
+
+  const showLiveBadge = $derived(thumbType === 'live_url' && Boolean(primarySrc) && failedStage === 0);
   const host = $derived(projectHost(project));
 </script>
 
 <Card href="/projects/{project.slug}" {variant} {radius} class="project {cls}">
   <div class="shot" class:tall class:big>
-    {#if thumbType === 'image' && thumbUrl}
+    {#if activeSrc}
+      <div class="placeholder behind" aria-hidden="true">
+        <Shape name="flower" size="34%" color="var(--hero-ink)" motion="spin" speed={30} />
+      </div>
       <img
-        src={thumbUrl}
+        src={activeSrc}
         alt="{project.title} preview"
         width={tall ? 600 : 800}
         height={tall ? 800 : 500}
         loading="lazy"
         decoding="async"
+        onerror={handleImgError}
       />
-    {:else if thumbType === 'live_url' && thumbUrl}
-      <div class="live-wrap">
-        <div class="placeholder"><Shape name="flower" size="34%" color="var(--hero-ink)" motion="spin" speed={30} /></div>
-        <iframe
-          class="live-frame"
-          src={thumbUrl}
-          title="{project.title} live preview"
-          sandbox="allow-scripts allow-same-origin"
-          loading="lazy"
-          tabindex="-1"
-          aria-hidden="true"
-        ></iframe>
+      {#if showLiveBadge}
         <span class="live-badge">live</span>
-      </div>
+      {/if}
     {:else}
       <div class="placeholder"><Shape name="flower" size="38%" color="var(--hero-ink)" motion="spin" speed={30} /></div>
     {/if}
@@ -68,31 +90,20 @@
     position: relative; aspect-ratio: 16 / 10; overflow: hidden; margin: 8px 8px 0;
     border-radius: calc(var(--r-xl) - 8px) calc(var(--r-xl) - 8px) var(--r-sm) var(--r-sm);
     background: var(--sc-high);
+    contain: paint;
+    isolation: isolate;
   }
   .shot.tall { aspect-ratio: 3 / 4; }
   .shot.big { aspect-ratio: auto; flex: 1; min-height: 280px; }
-  img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .8s var(--spring); }
+  img {
+    position: relative; z-index: 1;
+    width: 100%; height: 100%; object-fit: cover; object-position: top; display: block;
+    transition: transform .8s var(--spring);
+  }
   :global(.project:hover) img { transform: scale(1.04); }
   .placeholder { width: 100%; height: 100%; display: grid; place-items: center; background: var(--grad); }
+  .placeholder.behind { position: absolute; inset: 0; z-index: 0; }
 
-  .live-wrap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-  .live-frame {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 250%;
-    height: 250%;
-    border: 0;
-    transform: scale(0.4);
-    transform-origin: 0 0;
-    pointer-events: none;
-    background: var(--surface);
-  }
   .live-badge {
     position: absolute;
     right: 10px;

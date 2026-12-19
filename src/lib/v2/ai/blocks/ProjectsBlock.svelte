@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PROJECTS, type ProjectMeta } from '$lib/content/index';
   import { Button, Chip, Icon, Shape } from '$lib/v2';
-  import { COVERS, projectHost, projectKind } from '$lib/v2/content';
+  import { COVERS, livePreviewImageUrl, projectHost, projectKind } from '$lib/v2/content';
 
   type Props = {
     slug?: string;
@@ -15,6 +15,17 @@
   $effect(() => {
     activeFilter = filter;
   });
+
+  function resolveCover(p: ProjectMeta): string {
+    if (p.thumbnailType === 'live_url') {
+      return livePreviewImageUrl(p.thumbnailUrl || p.demo) || COVERS[p.slug] || '';
+    }
+    if (p.thumbnailType === 'image') {
+      return p.thumbnailUrl || COVERS[p.slug] || '';
+    }
+    if (p.thumbnailType === 'none') return '';
+    return p.thumbnailUrl || COVERS[p.slug] || '';
+  }
 
   const spotlight = $derived(slug ? PROJECTS.find((p) => p.slug === slug) : undefined);
 
@@ -37,12 +48,21 @@
 </script>
 
 {#if spotlight}
-  {@const cover = COVERS[spotlight.slug]}
+  {@const cover = resolveCover(spotlight)}
   {@const host = projectHost(spotlight)}
   <article class="spotlight">
     <div class="spot-media">
       {#if cover}
-        <img src={cover} alt="{spotlight.title} preview" loading="lazy" />
+        <img
+          src={cover}
+          alt="{spotlight.title} preview"
+          loading="lazy"
+          onerror={(e) => {
+            const img = e.currentTarget as HTMLImageElement;
+            const fb = COVERS[spotlight.slug];
+            if (fb && !img.src.endsWith(fb)) img.src = fb;
+          }}
+        />
       {:else}
         <div class="placeholder">
           <Shape name="flower" size="96px" color="var(--hero-ink)" motion="spin" speed={28} />
@@ -93,12 +113,21 @@
 
     <div class="grid">
       {#each visibleProjects as p (p.slug)}
-        {@const cover = COVERS[p.slug]}
+        {@const cover = resolveCover(p)}
         {@const host = projectHost(p)}
         <a class="card" href="/projects/{p.slug}" onclick={onNavigate}>
           <div class="thumb">
             {#if cover}
-              <img src={cover} alt="{p.title} screenshot" loading="lazy" />
+              <img
+                src={cover}
+                alt="{p.title} screenshot"
+                loading="lazy"
+                onerror={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  const fb = COVERS[p.slug];
+                  if (fb && !img.src.endsWith(fb)) img.src = fb;
+                }}
+              />
             {:else}
               <div class="placeholder">
                 <Shape name="cookie9" size="64px" color="var(--hero-ink)" motion="spin" speed={30} />

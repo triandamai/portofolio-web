@@ -161,7 +161,7 @@
     overflow-x: auto;
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    line-height: 0.6;
+    line-height: 1.65;
   }
 
   .prose :global(.code-block .shiki code) {
@@ -185,7 +185,7 @@
     overflow-x: auto;
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    line-height: 0.6;
+    line-height: 1.65;
     color: var(--fg);
   }
 

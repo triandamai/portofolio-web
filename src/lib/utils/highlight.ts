@@ -13,9 +13,74 @@ import langKotlin from '@shikijs/langs/kotlin';
 import langJava from '@shikijs/langs/java';
 import langHtml from '@shikijs/langs/html';
 import langCss from '@shikijs/langs/css';
+import langGo from '@shikijs/langs/go';
+import langPython from '@shikijs/langs/python';
+import langSql from '@shikijs/langs/sql';
+import langYaml from '@shikijs/langs/yaml';
+import langToml from '@shikijs/langs/toml';
+import langDocker from '@shikijs/langs/docker';
+import langDiff from '@shikijs/langs/diff';
+import langC from '@shikijs/langs/c';
+import langCpp from '@shikijs/langs/cpp';
 
 const THEME = 'tokyo-night';
-const LANGS = ['typescript', 'javascript', 'svelte', 'json', 'markdown', 'bash', 'rust', 'kotlin', 'java', 'html', 'css'] as const;
+
+export const SUPPORTED_CODE_LANGS = [
+  'typescript',
+  'javascript',
+  'rust',
+  'java',
+  'kotlin',
+  'go',
+  'python',
+  'bash',
+  'sql',
+  'json',
+  'yaml',
+  'toml',
+  'docker',
+  'svelte',
+  'html',
+  'css',
+  'markdown',
+  'diff',
+  'c',
+  'cpp'
+] as const;
+
+const LANG_ALIASES: Record<string, string> = {
+  ts: 'typescript',
+  tsx: 'typescript',
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  rs: 'rust',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  shellscript: 'bash',
+  yml: 'yaml',
+  py: 'python',
+  md: 'markdown',
+  dockerfile: 'docker',
+  golang: 'go',
+  'c++': 'cpp',
+  cc: 'cpp',
+  cxx: 'cpp',
+  plaintext: 'text',
+  txt: 'text',
+  text: 'text'
+};
+
+export function normalizeCodeLang(raw: string): string {
+  const clean = raw.trim().toLowerCase().split(/\s+/)[0] ?? '';
+  if (!clean) return 'text';
+  if (clean in LANG_ALIASES) return LANG_ALIASES[clean];
+  return clean;
+}
 
 let highlighterPromise: Promise<HighlighterCore> | null = null;
 
@@ -34,7 +99,16 @@ function getHighlighter(): Promise<HighlighterCore> {
         langKotlin,
         langJava,
         langHtml,
-        langCss
+        langCss,
+        langGo,
+        langPython,
+        langSql,
+        langYaml,
+        langToml,
+        langDocker,
+        langDiff,
+        langC,
+        langCpp
       ],
       engine: createJavaScriptRegexEngine()
     }).catch((err) => {
@@ -46,29 +120,49 @@ function getHighlighter(): Promise<HighlighterCore> {
 }
 
 function escHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function wrapCodeBlock(displayLang: string, innerHtml: string): string {
+  return (
+    `<div class="code-block" data-lang="${escHtml(displayLang)}">` +
+    `<div class="code-block__header">` +
+    `<div class="code-block__meta">` +
+    `<span class="code-block__dots" aria-hidden="true"><span></span><span></span><span></span></span>` +
+    `<span class="code-block__lang">${escHtml(displayLang)}</span>` +
+    `</div>` +
+    `<button type="button" class="code-block__copy" data-copy-code>Copy</button>` +
+    `</div>` +
+    `${innerHtml}` +
+    `</div>`
+  );
 }
 
 export async function highlight(code: string, lang: string): Promise<string> {
   const hl = await getHighlighter();
-  const useLang = LANGS.includes(lang as (typeof LANGS)[number]) ? lang : 'typescript';
-  return hl.codeToHtml(code, { lang: useLang, theme: THEME });
+  const normalized = normalizeCodeLang(lang);
+  const loaded = hl.getLoadedLanguages();
+  if (normalized !== 'text' && loaded.includes(normalized)) {
+    return hl.codeToHtml(code, { lang: normalized, theme: THEME });
+  }
+  return `<pre class="code-block__plain"><code>${escHtml(code)}</code></pre>`;
 }
 
 export async function processCodeBlocks(md: string): Promise<string> {
   const hl = await getHighlighter();
   const loaded = hl.getLoadedLanguages();
 
-  return md.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
-    const trimmed = code.trimEnd();
-    const header = `<div class="code-block__header"><span class="code-block__lang">${lang || 'text'}</span></div>`;
+  return md.replace(/```([^\r\n`]*)\r?\n([\s\S]*?)```/g, (_, rawLang: string, code: string) => {
+    const trimmed = code.replace(/\r\n/g, '\n').trimEnd();
+    const normalized = normalizeCodeLang(rawLang);
+    const displayLang = normalized === 'text' ? 'text' : rawLang.trim().split(/\s+/)[0]?.toLowerCase() || normalized;
 
-    if (lang && loaded.includes(lang)) {
-      const inner = hl.codeToHtml(trimmed, { lang, theme: THEME });
-      return `<div class="code-block">${header}${inner}</div>`;
+    if (normalized !== 'text' && loaded.includes(normalized)) {
+      const inner = hl.codeToHtml(trimmed, { lang: normalized, theme: THEME });
+      return wrapCodeBlock(displayLang, inner);
     }
 
-    return `<div class="code-block">${header}<pre class="code-block__plain"><code>${escHtml(trimmed)}</code></pre></div>`;
+    return wrapCodeBlock(displayLang, `<pre class="code-block__plain"><code>${escHtml(trimmed)}</code></pre>`);
   });
 }
 
@@ -76,7 +170,8 @@ export function languageFromFilename(filename: string): string {
   const ext = filename.split('.').pop() ?? '';
   const map: Record<string, string> = {
     ts: 'typescript', js: 'javascript', svelte: 'svelte',
-    json: 'json', md: 'markdown', sh: 'bash', rs: 'rust', kt: 'kotlin', java: 'java'
+    json: 'json', md: 'markdown', sh: 'bash', rs: 'rust', kt: 'kotlin', java: 'java',
+    go: 'go', py: 'python', sql: 'sql', yml: 'yaml', yaml: 'yaml', toml: 'toml', c: 'c', cpp: 'cpp'
   };
   return map[ext] ?? 'typescript';
 }

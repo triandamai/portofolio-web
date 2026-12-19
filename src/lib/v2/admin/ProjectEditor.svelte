@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { Icon, snackbar } from '$lib/v2';
+  import { livePreviewImageUrl } from '$lib/v2/content';
   import type { ThumbnailType } from '$lib/content/portfolio-types';
   import NotionMarkdownArea from './NotionMarkdownArea.svelte';
 
@@ -76,6 +77,12 @@
   const techSerialized = $derived(techList.join(', '));
   const wordCount = $derived(content.trim() ? content.trim().split(/\s+/).length : 0);
   const effectiveLiveUrl = $derived(thumbnailUrl.trim() || demo.trim());
+  const liveCoverImg = $derived(livePreviewImageUrl(effectiveLiveUrl));
+  let livePreviewFailed = $state(false);
+  $effect(() => {
+    void liveCoverImg;
+    livePreviewFailed = false;
+  });
 
   function toSlug(raw: string): string {
     return raw
@@ -235,10 +242,22 @@
           </button>
         </div>
       </div>
-    {:else if thumbnailType === 'live_url' && effectiveLiveUrl}
+    {:else if thumbnailType === 'live_url' && liveCoverImg}
       <div class="page-cover live-cover">
-        <iframe src={effectiveLiveUrl} title="{title || 'Project'} live preview" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
-        <span class="live-chip">Live URL cover</span>
+        {#if !livePreviewFailed}
+          <img
+            src={liveCoverImg}
+            alt="{title || 'Project'} live preview"
+            loading="lazy"
+            onerror={() => (livePreviewFailed = true)}
+          />
+          <span class="live-chip">Live screenshot preview</span>
+        {:else}
+          <div class="live-fallback">
+            <Icon name="language" size={20} />
+            <span>Live preview unavailable for {effectiveLiveUrl} — card will fall back to default cover</span>
+          </div>
+        {/if}
       </div>
     {/if}
 
@@ -507,14 +526,14 @@
     overflow: hidden; border: 1px solid var(--nt-border); background: var(--sc-low);
   }
   .page-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-  .live-cover iframe {
-    position: absolute; top: 0; left: 0; width: 200%; height: 200%; border: 0;
-    transform: scale(.5); transform-origin: 0 0; pointer-events: none;
-  }
   .live-chip {
     position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 6px;
     background: color-mix(in srgb, var(--surface) 88%, transparent); font: 600 11px/1 var(--font-mono);
     border: 1px solid var(--nt-border);
+  }
+  .live-fallback {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px; text-align: center; color: var(--nt-subtle); font-size: 13px;
   }
   .cover-controls {
     position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px;

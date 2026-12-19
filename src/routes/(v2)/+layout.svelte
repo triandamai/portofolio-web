@@ -92,6 +92,13 @@
     return cleanup;
   });
 
+  $effect(() => {
+    appearance.syncDefaults({
+      defaultTheme: settings.defaultTheme,
+      defaultScheme: settings.defaultScheme
+    });
+  });
+
   afterNavigate(({ to }) => {
     const pathname = to?.url.pathname;
     if (!pathname) return;

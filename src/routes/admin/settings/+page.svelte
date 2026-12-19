@@ -1,7 +1,8 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-  import { Button, Icon, snackbar } from '$lib/v2';
+  import { Button, Icon, appearance, snackbar } from '$lib/v2';
   import { SCHEMES, type SchemeId } from '$lib/v2/stores/appearance.svelte';
+  import { liveContent } from '$lib/v2/stores/liveContent.svelte';
   import type { DefaultThemeMode, LanguageItem } from '$lib/content/portfolio-types';
   import type { SkillGroup, SkillLevel } from '$lib/content/skills';
 
@@ -44,7 +45,16 @@
   });
 
   $effect(() => {
-    if (form?.saved) snackbar.show('Site settings saved & synced to live site + knowledge base');
+    if (form?.saved) {
+      if (form.settings) {
+        appearance.applyDefaults({
+          defaultTheme: form.settings.defaultTheme,
+          defaultScheme: form.settings.defaultScheme
+        });
+      }
+      liveContent.clear();
+      snackbar.show('Site settings saved & synced to live site + knowledge base');
+    }
     if (form?.seeded) {
       const s = form.seeded;
       snackbar.show(
@@ -122,7 +132,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2><Icon name="palette" size={20} />Default Visitor Appearance</h2>
-        <p>Applied automatically to first-time visitors before paint. Visitors can still toggle their own preference.</p>
+        <p>Applied automatically to first-time visitors before paint. Saving also resets your own browser's theme toggle so you immediately preview the new default.</p>
       </div>
 
       <div class="field-row">
@@ -197,8 +207,8 @@
     <!-- 3. SEO & URL Preview -->
     <section class="panel">
       <div class="panel-head">
-        <h2><Icon name="share" size={20} />SEO &amp; URL Link Preview</h2>
-        <p>Controls Open Graph / Twitter cards when your portfolio link is shared on chat apps or social media.</p>
+        <h2><Icon name="share" size={20} />Bio, SEO &amp; URL Link Preview</h2>
+        <p>Controls your landing hero intro and the Open Graph / Twitter cards shown when your link is shared.</p>
       </div>
 
       <div class="form-grid">
@@ -207,8 +217,8 @@
           <input type="text" name="seoTitle" bind:value={seoTitle} required />
         </label>
         <label class="field full">
-          <span>Default meta description</span>
-          <textarea name="seoDescription" rows="2" bind:value={seoDescription}></textarea>
+          <span>Landing hero intro &amp; meta description</span>
+          <textarea name="seoDescription" rows="3" bind:value={seoDescription}></textarea>
         </label>
         <label class="field full">
           <span>OG preview image URL (1200×630 PNG/JPG recommended)</span>

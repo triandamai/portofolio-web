@@ -65,7 +65,7 @@
   <div class="copy">
     <span class="eyebrow"><span class="dot"></span>Software Engineer · Android · Web · Backend</span>
     <h1 id="hero-title"><span>Trian</span><span class="wide">Damai</span></h1>
-    <p class="lede">Software engineer from a small village in East Kalimantan, now in Jakarta. I build Android apps for banks and government, and ship my own products on the side.</p>
+    <p class="lede">{settings.seoDescription}</p>
     <div class="actions">
       <Button variant="ink" size="md" icon="arrow_downward" href="#work">See what I've shipped</Button>
       <Button variant="ink-outline" size="md" icon="description" href={RESUMES[0].href} target="_blank" rel="noopener noreferrer">Résumé</Button>
@@ -212,7 +212,7 @@
     font-weight: 900; font-variation-settings: 'wdth' 30, 'opsz' 144, 'wght' 900; display: flex; flex-direction: column;
   }
   h1 .wide { font-variation-settings: 'wdth' 151, 'opsz' 144, 'wght' 300; font-weight: 300; letter-spacing: -.04em; }
-  .lede { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; max-width: 34ch; font-variation-settings: 'wdth' 100, 'opsz' 20, 'wght' 460; }
+  .lede { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; max-width: 48ch; font-variation-settings: 'wdth' 100, 'opsz' 20, 'wght' 460; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
   /* Now */

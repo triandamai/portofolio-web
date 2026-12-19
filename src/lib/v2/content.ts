@@ -36,3 +36,17 @@ export function projectHost(p: ProjectMeta): string {
     return '';
   }
 }
+
+/**
+ * Builds a same-origin `/api/preview` live screenshot URL for `live_url` project covers.
+ * The server endpoint verifies the target site is healthy, tries free screenshot providers
+ * (`thum.io` → Microlink → `og:image`), caches at the edge, and returns 502 on dead sites so
+ * `<img>` `onerror` cleanly falls back to static `COVERS[slug]` or the gradient placeholder.
+ */
+export function livePreviewImageUrl(rawUrl: string, options: { tall?: boolean } = {}): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed.startsWith('https://') && !trimmed.startsWith('http://')) return '';
+  const params = new URLSearchParams({ url: trimmed });
+  if (options.tall) params.set('tall', '1');
+  return `/api/preview?${params.toString()}`;
+}

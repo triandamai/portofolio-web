@@ -102,6 +102,43 @@ function createAppearance() {
       mode = mode === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = mode;
       try { localStorage.setItem(MODE_KEY, mode); } catch {}
+    },
+
+    /** Applies updated site defaults only when the visitor has not saved an explicit override. */
+    syncDefaults(defaults: { defaultTheme?: 'light' | 'dark' | 'system'; defaultScheme?: SchemeId }) {
+      if (typeof document === 'undefined') return;
+      const root = document.documentElement;
+      let savedScheme: string | null = null;
+      let savedMode: string | null = null;
+      try {
+        savedScheme = localStorage.getItem(SCHEME_KEY);
+        savedMode = localStorage.getItem(MODE_KEY);
+      } catch {}
+
+      if (!savedScheme && defaults.defaultScheme && SCHEMES.some((s) => s.id === defaults.defaultScheme)) {
+        scheme = defaults.defaultScheme;
+        root.dataset.scheme = scheme;
+      }
+
+      if (!savedMode) {
+        if (defaults.defaultTheme === 'dark' || defaults.defaultTheme === 'light') {
+          mode = defaults.defaultTheme;
+          root.dataset.theme = defaults.defaultTheme;
+        } else if (defaults.defaultTheme === 'system') {
+          delete root.dataset.theme;
+          mode = systemDark() ? 'dark' : 'light';
+        }
+      }
+    },
+
+    /** Clears any saved browser override and immediately previews the newly saved site defaults. */
+    applyDefaults(defaults: { defaultTheme?: 'light' | 'dark' | 'system'; defaultScheme?: SchemeId }) {
+      if (typeof document === 'undefined') return;
+      try {
+        localStorage.removeItem(SCHEME_KEY);
+        localStorage.removeItem(MODE_KEY);
+      } catch {}
+      this.syncDefaults(defaults);
     }
   };
 }

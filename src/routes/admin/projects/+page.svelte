@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { Button, Icon, snackbar } from '$lib/v2';
+  import { livePreviewImageUrl } from '$lib/v2/content';
 
   let { data, form } = $props();
 
@@ -237,6 +238,13 @@
                 <a class="b-card-main" href="/admin/projects/{project.slug}">
                   {#if project.thumbnailType === 'image' && project.thumbnailUrl}
                     <img class="b-cover" src={project.thumbnailUrl} alt={project.title} loading="lazy" />
+                  {:else if project.thumbnailType === 'live_url' && (project.thumbnailUrl || project.demo)}
+                    <img
+                      class="b-cover"
+                      src={livePreviewImageUrl(project.thumbnailUrl || project.demo)}
+                      alt="{project.title} live preview"
+                      loading="lazy"
+                    />
                   {/if}
                   <div class="b-card-title">
                     <Icon name="deployed_code" size={16} />
